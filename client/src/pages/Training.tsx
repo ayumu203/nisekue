@@ -48,7 +48,7 @@ function playerSummaryToDisplayEnemy(opponent: PlayerSummary): TrainingEnemy {
   }
 }
 
-const TRAINING_COOLDOWN_MS = 3000
+const TRAINING_COOLDOWN_MS = 1000
 // PC は NPC と同じ小さいカードを 2 段まで出す
 const PVP_OPPONENTS_PAGE_SIZE = 16
 const PVP_OPPONENTS_PAGE_SIZE_MOBILE = 5

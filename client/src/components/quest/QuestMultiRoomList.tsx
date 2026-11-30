@@ -5,10 +5,7 @@ import type { GetQuestStagesResponse, ListQuestRoomsResponse } from '@/schema/qu
 import { font, palette, withAlpha } from '@/theme/tokens'
 
 function formatCooldownRemainingMessage(seconds: number, template: string) {
-  const floorSeconds = Math.max(0, seconds)
-  const minutes = Math.floor(floorSeconds / 60)
-  const secondPart = floorSeconds % 60
-  return template.replace('{minutes}', String(minutes)).replace('{seconds}', String(secondPart).padStart(2, '0'))
+  return template.replace('{seconds}', String(Math.max(0, seconds)))
 }
 
 type QuestMultiRoomListProps = {
