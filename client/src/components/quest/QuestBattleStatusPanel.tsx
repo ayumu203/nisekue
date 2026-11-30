@@ -17,8 +17,12 @@ import {
 } from '@mui/material'
 import type { SelectChangeEvent } from '@mui/material/Select'
 import { useRef } from 'react'
+import QuestMoveEffectOverlay from '@/components/quest/QuestMoveEffectOverlay'
+import { getMoveEffectMotionSx } from '@/components/quest/moveEffectStyles'
+import { type ActiveMoveEffect, moveEffectEnemyKey, moveEffectParticipantKey } from '@/components/quest/moveEffects'
 import { greenOutlinedInputSx, playerHpBarSx, softGreenButtonSx } from '@/constants/styles'
 import { resolveCharacterAssetPath, resolvePublicAssetPath } from '@/lib/assets'
+import { useQuestMoveEffects } from '@/hooks/useQuestMoveEffects'
 import { resolveEndlessBattlefield } from '@/lib/endless'
 import type { MoveAttackRange } from '@/schema/player'
 import type {
@@ -223,6 +227,7 @@ type BattleSpriteProps = {
   bottom: string
   scale?: number
   chatMessage?: QuestChatMessageView | null
+  moveEffect?: ActiveMoveEffect | null
 }
 
 function BattleSprite({
@@ -240,6 +245,7 @@ function BattleSprite({
   bottom,
   scale = 1,
   chatMessage,
+  moveEffect = null,
 }: BattleSpriteProps) {
   const spriteSrc = isAlly ? resolveCharacterAssetPath(imagePath) : imagePath ? resolvePublicAssetPath(imagePath) : null
   const bubbleText = chatMessage ? truncateChatBubbleText(chatMessage.message, 50) : null
@@ -356,14 +362,17 @@ function BattleSprite({
       </Stack>
 
       <Box
+        key={moveEffect?.key ?? 'idle'}
         sx={{
           position: 'relative',
           height: { xs: 94, sm: 106, md: 120, lg: 160, xl: 190 },
           display: 'flex',
           alignItems: 'flex-end',
           justifyContent: 'center',
+          ...getMoveEffectMotionSx(moveEffect, isEnemy),
         }}
       >
+        <QuestMoveEffectOverlay effect={moveEffect} isEnemy={isEnemy} />
         {spriteSrc ? (
           <Box
             component="img"
@@ -484,6 +493,8 @@ export default function QuestBattleStatusPanel({
   onSubmitCommand,
   locale,
 }: QuestBattleStatusPanelProps) {
+  // ターンが解決されたら、使った技のエフェクトを行動の順に流す
+  const moveEffects = useQuestMoveEffects(run.lastTurnResults)
   // エンドレスはテーマ帯ごとに背景を切り替える。
   const effectiveBattlefieldImagePath = run.floor.isEndless
     ? (resolveEndlessBattlefield(run.floor.themeNo) ?? battlefieldImagePath)
@@ -893,6 +904,7 @@ export default function QuestBattleStatusPanel({
                 bottom={position.bottom}
                 scale={battleRowScale[member.position.row]}
                 chatMessage={allyChatMap.get(member.participantId) ?? null}
+                moveEffect={moveEffects.get(moveEffectParticipantKey(member.participantId))}
               />
             )
           })}
@@ -934,6 +946,7 @@ export default function QuestBattleStatusPanel({
                 left={position.left}
                 bottom={position.bottom}
                 scale={battleRowScale[enemy.position.row]}
+                moveEffect={moveEffects.get(moveEffectEnemyKey(enemy.enemyInstanceId))}
               />
             )
           })}
