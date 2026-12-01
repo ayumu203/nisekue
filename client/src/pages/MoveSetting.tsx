@@ -161,7 +161,7 @@ export default function MoveSetting() {
 
   const tutorialHomeButtonId = tutorialStep === 'home-treasure-map' ? 'tutorial-home-btn-move' : undefined
 
-  // PC のヘッダーメニュー。ホームと同じ項目の先頭に「ホーム」を足し、今いるスキル（強化の中）を帯の色で示す
+  // PC のヘッダーメニュー。ホームと同じ項目の先頭に「ホーム」を足し、今いるスキル（育成の中）を帯の色で示す
   const homeMenu = buildHomeMenu({
     userId,
     tutorialStep: null,

@@ -177,3 +177,12 @@ export function SwapIcon(props: SvgIconProps) {
     </SvgIcon>
   )
 }
+
+// スマホのチャットの開閉ボタンのアイコン（下向きの山。閉じているときは回して上向きにする）
+export function ChevronDownIcon(props: SvgIconProps) {
+  return (
+    <SvgIcon {...props} viewBox="0 0 24 24">
+      <path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z" />
+    </SvgIcon>
+  )
+}

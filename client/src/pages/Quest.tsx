@@ -169,7 +169,7 @@ export default function Quest() {
     3,
     Math.floor((windowHeight - DESKTOP_STAGE_LIST_RESERVED_HEIGHT) / DESKTOP_STAGE_CARD_HEIGHT),
   )
-  // ヘッダーメニューで開いているグループ（強化・交流・その他のうち 1 つだけ）
+  // ヘッダーメニューで開いているグループ（育成・交流・その他のうち 1 つだけ）
   const [openMenuGroup, setOpenMenuGroup] = useState<HomeMenuGroupKey | null>(null)
   const [selectedStageId, setSelectedStageId] = useState<number | ''>('')
   const [mode, setMode] = useState<CreateQuestRoomRequest['mode']>('Solo')

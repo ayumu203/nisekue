@@ -5,6 +5,7 @@ import {
   Chip,
   CircularProgress,
   Divider,
+  IconButton,
   Paper,
   Stack,
   Typography,
@@ -16,6 +17,7 @@ import useSWR from 'swr'
 import { createPlayer, getPlayer, getRebirthHistory, rebirthPlayer, resetPlayerData } from '@/api/player'
 import GamePageFrame from '@/components/common/GamePageFrame'
 import HomeNavIconButton from '@/components/common/HomeNavIconButton'
+import { HomeFilledIcon } from '@/components/home/HomeIcons'
 import { RequirementMeter } from '@/components/rebirth/RequirementMeter'
 import { SummaryStat } from '@/components/rebirth/SummaryStat'
 import {
@@ -30,6 +32,7 @@ import { useNotify } from '@/contexts/useNotify'
 import { resolveCharacterAssetPath } from '@/lib/assets'
 import { INITIAL_PLAYER_NAME } from '@/lib/player'
 import locale from '../../locale/player-rebirth/Rebirth.json'
+import { Link } from 'react-router-dom'
 import { formatDateTime } from '@/components/quest/questFormat'
 import { palette, withAlpha } from '@/theme/tokens'
 
@@ -173,7 +176,8 @@ export default function Rebirth() {
   return (
     <GamePageFrame currentKey="rebirth" currentColor={palette.gold700} background={rebirthPageBackground}>
       <Stack spacing={{ xs: 1.5, sm: 2 }}>
-        {isDesktop ? null : (
+        {/* スマホ：読み込み中・エラーのときだけ箱の外に出す。ふだんは箱の見出しの左に置く */}
+        {isDesktop || player ? null : (
           <Stack direction="row" justifyContent="flex-start">
             <HomeNavIconButton ariaLabel={locale.backToHome} />
           </Stack>
@@ -190,7 +194,20 @@ export default function Rebirth() {
           <Alert severity="warning">{locale.loadingPlayer}</Alert>
         ) : (
           <Stack spacing={2}>
-            <Paper variant="outlined" sx={{ ...rebirthSurfaceSx, borderRadius: 3, p: { xs: 2, sm: 2.5 } }}>
+            <Paper
+              variant="outlined"
+              sx={{ ...rebirthSurfaceSx, position: 'relative', borderRadius: 3, p: { xs: 2, sm: 2.5 } }}
+            >
+              {isDesktop ? null : (
+                <IconButton
+                  component={Link}
+                  to="/"
+                  aria-label={locale.backToHome}
+                  sx={{ position: 'absolute', top: 8, left: 8, width: 44, height: 44, color: palette.gold700 }}
+                >
+                  <HomeFilledIcon />
+                </IconButton>
+              )}
               <Stack spacing={0.5} sx={{ mb: 2 }}>
                 <Typography
                   variant="overline"
