@@ -1283,10 +1283,14 @@ export default function Quest() {
   const runContent =
     showRunSection && currentRun ? (
       isRunFinished ? (
-        <Box sx={{ width: '100%', maxWidth: 960, mx: 'auto' }}>
-          <GamePanel title={stageName ?? locale.stage} startAction={mobileHomeButton} disablePadding {...fitPanelProps}>
+        // PC は画面の高さいっぱいに広げる
+        <Box sx={{ flex: 1, minHeight: 0 }}>
+          <GamePanel title={stageName ?? locale.stage} startAction={mobileHomeButton} disablePadding {...panelProps}>
             <QuestRunResultPanel
               run={currentRun}
+              battlefieldImagePath={
+                currentRunStage?.battlefieldImagePath ?? currentRoomStage?.battlefieldImagePath ?? null
+              }
               endlessBestFloor={player?.endlessBestFloor}
               onLeaveFinishedRun={handleLeaveFinishedRun}
               locale={locale}

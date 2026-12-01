@@ -1,12 +1,16 @@
-import { Box, Button, Paper, Stack, Typography } from '@mui/material'
+import KeyboardArrowDownRoundedIcon from '@mui/icons-material/KeyboardArrowDownRounded'
+import { Box, Button, ButtonBase, Stack, Typography } from '@mui/material'
+import { useId, useState } from 'react'
 import { softGreenButtonSx } from '@/constants/styles'
-import { resolveCharacterAssetPath } from '@/lib/assets'
+import { resolveCharacterAssetPath, resolvePublicAssetPath } from '@/lib/assets'
+import { resolveEndlessBattlefield } from '@/lib/endless'
 import questRoomLocale from '../../../locale/quest/QuestRoom.json'
 import type { BattleColumn, BattleRow, QuestRunDetailResponse } from '@/schema/quest'
 import { font, palette, withAlpha } from '@/theme/tokens'
 
 type QuestRunResultPanelProps = {
   run: QuestRunDetailResponse
+  battlefieldImagePath: string | null
   endlessBestFloor?: number | null
   onLeaveFinishedRun: () => void
   locale: {
@@ -26,15 +30,37 @@ type QuestRunResultPanelProps = {
   }
 }
 
+type LogTone = 'Default' | 'Damage' | 'Ailment' | 'Buff' | 'Heal'
+
 const battleRowOrder: BattleRow[] = ['Front', 'Middle', 'Back']
 const battleColumnOrder: BattleColumn[] = ['Left', 'Right']
 
+// 黒い帯の上に出すので、バトル画面のログより明るい色にする
+function getLogToneColor(tone: LogTone): string {
+  switch (tone) {
+    case 'Damage':
+    case 'Buff':
+      return palette.red300
+    case 'Ailment':
+      return palette.green400
+    case 'Heal':
+      return palette.blue300
+    default:
+      return palette.white
+  }
+}
+
+// 戦場の背景の上に、黒い帯でタイトルを、その下にパーティを立たせる。下の帯に報酬と「終了」を並べる
 export default function QuestRunResultPanel({
   run,
+  battlefieldImagePath,
   endlessBestFloor,
   onLeaveFinishedRun,
   locale,
 }: QuestRunResultPanelProps) {
+  const [isLogOpen, setIsLogOpen] = useState(false)
+  const logId = useId()
+
   if (run.status !== 'Succeeded' && run.status !== 'Failed') {
     return null
   }
@@ -42,6 +68,8 @@ export default function QuestRunResultPanel({
   const isEndless = run.floor.isEndless === true
   const isMirror = run.floor.isMirror === true
   const reachedFloor = run.floor.currentFloorNo
+  const isSucceeded = run.status === 'Succeeded'
+  const showRewards = isSucceeded || isEndless
 
   const partyMembers = [...run.partyMembers].sort((left, right) => {
     if (left.position.row !== right.position.row) {
@@ -51,135 +79,224 @@ export default function QuestRunResultPanel({
     return battleColumnOrder.indexOf(left.position.column) - battleColumnOrder.indexOf(right.position.column)
   })
 
-  const isSucceeded = run.status === 'Succeeded'
+  // エンドレスはテーマ帯ごとの背景（バトル画面と同じ）
+  const effectiveBattlefieldImagePath = isEndless
+    ? (resolveEndlessBattlefield(run.floor.themeNo) ?? battlefieldImagePath)
+    : battlefieldImagePath
+  const battlefieldImageSrc = resolvePublicAssetPath(
+    effectiveBattlefieldImagePath ?? 'image/quest/dummy-battlefield.svg',
+  )
+  // 失敗は背景を少し暗くする
+  const fieldBackground = isSucceeded
+    ? `url("${battlefieldImageSrc}")`
+    : `linear-gradient(${withAlpha(palette.black, 0.25)}, ${withAlpha(palette.black, 0.25)}), url("${battlefieldImageSrc}")`
+
+  const logs = isSucceeded
+    ? []
+    : (run.lastTurnResults?.actions.flatMap((action) =>
+        action.logEntries.length > 0
+          ? action.logEntries
+          : action.logs.map((log) => ({
+              text: log,
+              segments: [{ text: log, tone: 'Default' as const }],
+            })),
+      ) ?? [])
+
   const skippedCount = run.rewards.inventoryFullSkippedPlayerIds?.length ?? 0
   const rewardRows = [
-    {
-      label: locale.rewardExpLabel,
-      value: `${run.rewards.exp}`,
-    },
-    {
-      label: locale.rewardGoldLabel,
-      value: `${run.rewards.gold ?? 0}`,
-    },
-    {
-      label: locale.rewardEquipmentLabel,
-      value: run.rewards.equipmentRewardName ?? locale.rewardNone,
-    },
-    {
-      label: locale.rewardItemLabel,
-      value: run.rewards.itemRewardName ?? locale.rewardNone,
-    },
+    { label: locale.rewardExpLabel, value: `${run.rewards.exp}` },
+    { label: locale.rewardGoldLabel, value: `${run.rewards.gold ?? 0}` },
+    { label: locale.rewardEquipmentLabel, value: run.rewards.equipmentRewardName ?? locale.rewardNone },
+    { label: locale.rewardItemLabel, value: run.rewards.itemRewardName ?? locale.rewardNone },
   ]
 
   return (
     // 白い箱（GamePanel）の中に端まで広げて置くので、外側の枠と角丸は付けない
-    <Box
-      sx={{
-        flex: 1,
-        overflow: 'hidden',
-        background: isSucceeded
-          ? `linear-gradient(180deg, ${palette.cream} 0%, ${palette.cream} 48%, ${palette.brown200} 100%)`
-          : `linear-gradient(180deg, ${palette.white} 0%, ${palette.cream} 52%, ${palette.gray300} 100%)`,
-      }}
-    >
-      <Stack spacing={2} sx={{ p: { xs: 1.5, sm: 3 } }}>
-        <Box>
+    <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+      <Box
+        sx={{
+          flex: 1,
+          minHeight: { xs: 400, md: 0 },
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 3,
+          pt: { xs: 2, md: 4 },
+          pb: 3,
+          backgroundImage: fieldBackground,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center 70%',
+          backgroundRepeat: 'no-repeat',
+        }}
+      >
+        <Box
+          sx={{
+            position: 'relative',
+            zIndex: 1,
+            alignSelf: 'stretch',
+            px: { xs: 2, md: 4 },
+            py: 2,
+            textAlign: 'center',
+            backgroundColor: withAlpha(palette.black, 0.5),
+          }}
+        >
           <Typography
-            variant="h4"
+            component="h3"
             sx={{
               fontWeight: 800,
               letterSpacing: '0.08em',
-              textAlign: 'center',
-              color: isSucceeded ? palette.gold700 : palette.red700,
-              textShadow: `0 2px 0 ${withAlpha(palette.white, 0.5)}`,
-              fontSize: { xs: font.xxl, sm: font.display },
+              lineHeight: 1.2,
+              fontSize: { xs: font.xxxl, md: font.display },
+              color: isSucceeded ? palette.blue300 : palette.red300,
+              textShadow: `0 3px 0 ${isSucceeded ? palette.blue900 : palette.black}`,
             }}
           >
             {isSucceeded ? locale.clearTitle : locale.failedTitle}
           </Typography>
-          <Typography variant="body2" sx={{ mt: 0.75, textAlign: 'center', color: palette.brown900 }}>
+          <Typography sx={{ mt: 1, fontSize: { xs: font.sm, md: font.lg }, color: palette.white }}>
             {isSucceeded ? locale.clearSubtitle : locale.failedSubtitle}
           </Typography>
-        </Box>
 
-        {isEndless ? (
-          <Stack direction="row" spacing={2} useFlexGap flexWrap="wrap" justifyContent="center">
-            <Stack alignItems="center" spacing={0.25}>
-              <Typography variant="caption" sx={{ fontWeight: 700, color: palette.brown500 }}>
-                {questRoomLocale.endless.reachedFloorLabel}
-              </Typography>
-              <Typography variant="h4" sx={{ fontWeight: 900, color: palette.gold700, lineHeight: 1 }}>
-                {reachedFloor}
-              </Typography>
-            </Stack>
-            {endlessBestFloor != null ? (
-              <Stack alignItems="center" spacing={0.25}>
-                <Typography variant="caption" sx={{ fontWeight: 700, color: palette.brown500 }}>
-                  {questRoomLocale.endless.bestFloorLabel}
+          {isEndless ? (
+            <Stack direction="row" spacing={6} justifyContent="center" sx={{ mt: 1.5 }}>
+              <Stack alignItems="center" spacing={0.5}>
+                <Typography sx={{ fontSize: font.sm, color: palette.white }}>
+                  {questRoomLocale.endless.reachedFloorLabel}
                 </Typography>
-                <Typography variant="h4" sx={{ fontWeight: 900, color: palette.brown900, lineHeight: 1 }}>
-                  {Math.max(endlessBestFloor, reachedFloor)}
+                <Typography sx={{ fontSize: font.display, fontWeight: 900, lineHeight: 1, color: palette.gold300 }}>
+                  {reachedFloor}
                 </Typography>
               </Stack>
-            ) : null}
-          </Stack>
-        ) : null}
+              {endlessBestFloor != null ? (
+                <Stack alignItems="center" spacing={0.5}>
+                  <Typography sx={{ fontSize: font.sm, color: palette.white }}>
+                    {questRoomLocale.endless.bestFloorLabel}
+                  </Typography>
+                  <Typography sx={{ fontSize: font.display, fontWeight: 900, lineHeight: 1, color: palette.white }}>
+                    {Math.max(endlessBestFloor, reachedFloor)}
+                  </Typography>
+                </Stack>
+              ) : null}
+            </Stack>
+          ) : null}
 
-        <Stack direction="row" spacing={1.5} useFlexGap flexWrap="wrap" justifyContent="center">
+          {logs.length > 0 ? (
+            <>
+              <ButtonBase
+                disableRipple
+                aria-expanded={isLogOpen}
+                aria-controls={logId}
+                onClick={() => setIsLogOpen((current) => !current)}
+                sx={{
+                  mt: 1.5,
+                  px: 2,
+                  height: 40,
+                  gap: 1,
+                  fontFamily: 'inherit',
+                  fontSize: font.md,
+                  color: palette.white,
+                }}
+              >
+                {questRoomLocale.lastTurnLogTitle}
+                <KeyboardArrowDownRoundedIcon
+                  fontSize="small"
+                  sx={{ transform: isLogOpen ? 'rotate(180deg)' : 'none' }}
+                />
+              </ButtonBase>
+              {isLogOpen ? (
+                // 帯の真下に、帯と同じ幅・同じ色でつなげて出す（パーティの上に重ねる）
+                <Box
+                  id={logId}
+                  sx={{
+                    position: 'absolute',
+                    top: '100%',
+                    left: 0,
+                    right: 0,
+                    px: { xs: 2, md: 4 },
+                    pb: 2,
+                    backgroundColor: withAlpha(palette.black, 0.5),
+                  }}
+                >
+                  <Stack
+                    spacing={0.75}
+                    sx={{
+                      maxHeight: 168,
+                      overflowY: 'auto',
+                      px: { xs: 2, md: 4 },
+                      py: 2.5,
+                      border: `1px solid ${withAlpha(palette.white, 0.25)}`,
+                    }}
+                  >
+                    {logs.map((log, index) => (
+                      <Typography key={index} sx={{ fontSize: { xs: font.sm, md: font.md }, lineHeight: 1.4 }}>
+                        {log.segments.map((segment, segmentIndex) => (
+                          <Box
+                            key={segmentIndex}
+                            component="span"
+                            sx={{ color: getLogToneColor(segment.tone), whiteSpace: 'pre-wrap' }}
+                          >
+                            {segment.text}
+                          </Box>
+                        ))}
+                      </Typography>
+                    ))}
+                  </Stack>
+                </Box>
+              ) : null}
+            </>
+          ) : null}
+        </Box>
+
+        <Stack
+          direction="row"
+          useFlexGap
+          flexWrap="wrap"
+          justifyContent="center"
+          alignItems="flex-end"
+          sx={{ gap: { xs: 1.5, md: 6 }, px: 2 }}
+        >
           {partyMembers.map((member) => {
             const imageSrc = resolveCharacterAssetPath(member.imagePath)
 
             return (
-              <Stack key={member.participantId} spacing={0.75} alignItems="center" sx={{ width: { xs: 112, sm: 124 } }}>
-                <Box
-                  sx={{
-                    width: '100%',
-                    height: { xs: 120, sm: 136 },
-                    borderRadius: 2.5,
-                    border: `1px solid ${withAlpha(palette.gold700, 0.25)}`,
-                    background: isSucceeded
-                      ? `linear-gradient(180deg, ${withAlpha(palette.white, 0.75)} 0%, ${withAlpha(palette.cream, 0.9)} 100%)`
-                      : `linear-gradient(180deg, ${withAlpha(palette.white, 0.75)} 0%, ${withAlpha(palette.gray300, 0.9)} 100%)`,
-                    boxShadow: `inset 0 1px 0 ${withAlpha(palette.white, 0.5)}`,
-                    overflow: 'hidden',
-                    display: 'flex',
-                    alignItems: 'flex-end',
-                    justifyContent: 'center',
-                    opacity: isSucceeded ? 1 : member.isDead ? 0.55 : 0.82,
-                    filter: isSucceeded ? 'none' : 'grayscale(0.2)',
-                  }}
-                >
-                  {imageSrc ? (
-                    <Box
-                      component="img"
-                      src={imageSrc}
-                      alt={member.displayName}
-                      sx={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'contain',
-                        objectPosition: 'center bottom',
-                        display: 'block',
-                      }}
-                    />
-                  ) : (
-                    <Stack alignItems="center" justifyContent="center" sx={{ width: '100%', height: '100%', px: 1 }}>
-                      <Typography variant="caption" color="text.secondary" textAlign="center">
-                        {locale.noImage}
-                      </Typography>
-                    </Stack>
-                  )}
-                </Box>
-
+              <Stack
+                key={member.participantId}
+                alignItems="center"
+                spacing={1}
+                sx={{
+                  opacity: isSucceeded ? 1 : member.isDead ? 0.55 : 0.82,
+                  filter: isSucceeded ? 'none' : 'grayscale(0.2)',
+                }}
+              >
+                {imageSrc ? (
+                  <Box
+                    component="img"
+                    src={imageSrc}
+                    alt={member.displayName}
+                    sx={{ height: { xs: 120, sm: 160, md: 220 }, width: 'auto', display: 'block' }}
+                  />
+                ) : (
+                  <Stack
+                    alignItems="center"
+                    justifyContent="center"
+                    sx={{ width: 96, height: { xs: 120, sm: 160, md: 220 } }}
+                  >
+                    <Typography sx={{ fontSize: font.xs, color: palette.white }}>{locale.noImage}</Typography>
+                  </Stack>
+                )}
                 <Typography
-                  variant="body2"
                   sx={{
-                    maxWidth: '100%',
+                    maxWidth: 160,
+                    px: 1.5,
+                    py: 0.5,
+                    borderRadius: 1,
+                    fontSize: { xs: font.xs, md: font.md },
                     fontWeight: 700,
                     textAlign: 'center',
-                    color: palette.brown900,
                     wordBreak: 'break-word',
+                    color: palette.brown900,
+                    backgroundColor: withAlpha(palette.white, 0.9),
                   }}
                 >
                   {member.displayName}
@@ -188,65 +305,99 @@ export default function QuestRunResultPanel({
             )
           })}
         </Stack>
+      </Box>
 
-        {isSucceeded || isEndless ? (
-          <Paper
-            variant="outlined"
-            sx={{
-              px: 2,
-              py: 1.5,
-              borderRadius: 2,
-              borderColor: withAlpha(palette.gold700, 0.25),
-              background: withAlpha(palette.white, 0.5),
-            }}
-          >
-            <Stack spacing={0.75} alignItems="stretch">
-              <Typography variant="subtitle1" fontWeight={800} color={palette.gold700}>
-                {locale.rewardTitle}
-              </Typography>
+      <Box
+        sx={{
+          flex: 'none',
+          display: 'flex',
+          flexDirection: { xs: 'column', md: 'row' },
+          alignItems: 'stretch',
+          gap: { xs: 2, md: 3 },
+          px: { xs: 2, md: 4 },
+          py: 2.5,
+          backgroundColor: isSucceeded ? palette.cream : palette.gray300,
+          borderTop: `1px solid ${isSucceeded ? palette.brown200 : palette.gray600}`,
+        }}
+      >
+        {showRewards ? (
+          <>
+            <Typography
+              sx={{
+                flex: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                fontSize: font.lg,
+                fontWeight: 800,
+                color: isSucceeded ? palette.gold700 : palette.brown900,
+              }}
+            >
+              {locale.rewardTitle}
+            </Typography>
+            <Stack spacing={1} sx={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
               {isMirror ? (
-                <Typography variant="body2" fontWeight={700} color={palette.brown900} textAlign="center">
+                <Typography sx={{ fontSize: font.md, fontWeight: 700, color: palette.brown900 }}>
                   {questRoomLocale.mirror.noReward}
                 </Typography>
-              ) : null}
-              {(isMirror ? [] : rewardRows).map((reward) => (
-                <Stack
-                  key={reward.label}
-                  direction="row"
-                  spacing={1}
-                  justifyContent="space-between"
-                  alignItems="center"
+              ) : (
+                <Box
                   sx={{
-                    py: 0.25,
-                    borderBottom: `1px solid ${withAlpha(palette.gold700, 0.1)}`,
-                    '&:last-of-type': {
-                      borderBottom: 'none',
-                    },
+                    display: 'grid',
+                    gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
+                    gap: 1.5,
                   }}
                 >
-                  <Typography variant="body2" fontWeight={700} color={palette.gold700}>
-                    {reward.label}
-                  </Typography>
-                  <Typography variant="body1" fontWeight={700} color={palette.brown900} textAlign="right">
-                    {reward.value}
-                  </Typography>
-                </Stack>
-              ))}
+                  {rewardRows.map((reward) => (
+                    <Stack
+                      key={reward.label}
+                      spacing={0.5}
+                      sx={{
+                        minWidth: 0,
+                        px: 2,
+                        py: 1.5,
+                        borderRadius: 1.5,
+                        border: `1px solid ${withAlpha(palette.gold700, 0.25)}`,
+                        backgroundColor: palette.white,
+                      }}
+                    >
+                      <Typography sx={{ fontSize: font.sm, fontWeight: 700, color: palette.gold700 }}>
+                        {reward.label}
+                      </Typography>
+                      <Typography
+                        noWrap
+                        sx={{ fontSize: { xs: font.lg, md: font.xxl }, fontWeight: 700, color: palette.brown900 }}
+                      >
+                        {reward.value}
+                      </Typography>
+                    </Stack>
+                  ))}
+                </Box>
+              )}
               {skippedCount > 0 ? (
-                <Typography variant="body2" color={palette.brown500} textAlign="center">
+                <Typography sx={{ fontSize: font.sm, color: palette.brown500 }}>
                   {locale.rewardInventoryFullSkipped.replace('{{count}}', String(skippedCount))}
                 </Typography>
               ) : null}
             </Stack>
-          </Paper>
-        ) : null}
-
-        <Box sx={{ display: 'flex', justifyContent: 'center', pt: 0.5 }}>
-          <Button variant="contained" onClick={onLeaveFinishedRun} sx={{ minWidth: 156, ...softGreenButtonSx }}>
-            {locale.leaveFinishedRun}
-          </Button>
-        </Box>
-      </Stack>
+          </>
+        ) : (
+          <Box sx={{ flex: 1, display: { xs: 'none', md: 'block' } }} />
+        )}
+        <Button
+          variant="contained"
+          onClick={onLeaveFinishedRun}
+          sx={{
+            flex: 'none',
+            width: { md: 200 },
+            minHeight: { xs: 48, md: 72 },
+            fontSize: font.xl,
+            fontWeight: 800,
+            ...softGreenButtonSx,
+          }}
+        >
+          {locale.leaveFinishedRun}
+        </Button>
+      </Box>
     </Box>
   )
 }
