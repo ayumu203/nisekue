@@ -110,6 +110,7 @@
   "pendingCommandEmpty": "未送信",
   "submittedAtLabel": "送信時刻",
   "lastTurnResultsTitle": "直前ターン結果",
+  "lastTurnLogTitle": "最終ターンログ",
   "messagePanelTitle": "ログ",
   "editRestrictions": "参加制限を変更",
   "lastTurnResultsEmpty": "",
@@ -154,7 +155,7 @@
     "nextBossSuffix": "フロア",
     "bossFloorLabel": "ボスフロア",
     "reachedFloorLabel": "到達フロア",
-    "bestFloorLabel": "自己ベスト",
+    "bestFloorLabel": "ベスト",
     "soloOnlyNote": "ソロ専用",
     "themeNames": ["そよかぜ草原", "ざわめき森", "みぞれ峠", "ふぶき山", "あらしの果て"]
   },
