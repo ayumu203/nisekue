@@ -7,12 +7,14 @@ import type { QuestRunDetailResponse } from '@/schema/quest'
  */
 
 export const MOVE_EFFECT_FRAME_COUNT = 5
-export const MOVE_EFFECT_FRAME_MS = 70
-export const MOVE_EFFECT_SPRITE_MS = MOVE_EFFECT_FRAME_COUNT * MOVE_EFFECT_FRAME_MS
+export const MOVE_EFFECT_FRAME_MS = 100
+/** 最後のコマを残す時間（1 コマ分を含む） */
+const MOVE_EFFECT_LAST_FRAME_MS = 300
+export const MOVE_EFFECT_SPRITE_MS = (MOVE_EFFECT_FRAME_COUNT - 1) * MOVE_EFFECT_FRAME_MS + MOVE_EFFECT_LAST_FRAME_MS
 /** 技と技のあいだの間 */
 const ACTION_GAP_MS = 150
 /** 絵が出てから対象が揺れるまで（2 コマ目あたりで当たったように見せる） */
-const HIT_DELAY_MS = 140
+const HIT_DELAY_MS = 200
 
 /** 絵を置く場所。center：体の中心／ground：足元／overhead：頭上／front：体の前（相手側） */
 export type MoveEffectAnchor = 'center' | 'ground' | 'overhead' | 'front'
@@ -35,7 +37,7 @@ const moveEffectDefinitions: Record<number, MoveEffectDefinition> = {
   // ルーキーストライク
   101: { ...physical, sprites: [{ fileName: '101.png', anchor: 'center' }], targetMotion: 'shake', staggerMs: 0 },
   // スラッシュ
-  102: { ...physical, sprites: [{ fileName: '102.png', anchor: 'center' }], targetMotion: 'shake', staggerMs: 70 },
+  102: { ...physical, sprites: [{ fileName: '102.png', anchor: 'center' }], targetMotion: 'shake', staggerMs: 100 },
   // ブレイク
   103: { ...physical, sprites: [{ fileName: '103.png', anchor: 'center' }], targetMotion: 'shakeStrong', staggerMs: 0 },
   // シールドバッシュ
@@ -51,17 +53,17 @@ const moveEffectDefinitions: Record<number, MoveEffectDefinition> = {
     staggerMs: 0,
   },
   // ヴズルイフ
-  106: { ...magical, sprites: [{ fileName: '106.png', anchor: 'center' }], targetMotion: 'shake', staggerMs: 70 },
+  106: { ...magical, sprites: [{ fileName: '106.png', anchor: 'center' }], targetMotion: 'shake', staggerMs: 100 },
   // プチプラーミヤ
   108: { ...magical, sprites: [{ fileName: '108.png', anchor: 'ground' }], targetMotion: 'shake', staggerMs: 0 },
   // テラピー
   301: { ...magical, sprites: [{ fileName: '301.png', anchor: 'center' }], targetMotion: null, staggerMs: 0 },
   // シルト
-  402: { ...magical, sprites: [{ fileName: '402.png', anchor: 'center' }], targetMotion: null, staggerMs: 70 },
+  402: { ...magical, sprites: [{ fileName: '402.png', anchor: 'center' }], targetMotion: null, staggerMs: 100 },
   // パラライズ
   502: { ...magical, sprites: [{ fileName: '502.png', anchor: 'center' }], targetMotion: 'twitch', staggerMs: 0 },
   // ポイズンミスト
-  503: { ...magical, sprites: [{ fileName: '503.png', anchor: 'ground' }], targetMotion: null, staggerMs: 140 },
+  503: { ...magical, sprites: [{ fileName: '503.png', anchor: 'ground' }], targetMotion: null, staggerMs: 200 },
 }
 
 export type ActiveMoveEffectSprite = {

@@ -1,13 +1,14 @@
 import { keyframes } from '@mui/material/styles'
 import type { ActiveMoveEffect, MoveEffectMotion } from '@/components/quest/moveEffects'
 
-// 5 コマを横に並べた画像を 1 コマずつ送る。最後に消して、そのまま残す
+// 5 コマを横に並べた画像を 1 コマずつ送る（1 コマ 100ms、最後のコマは 300ms 残す。全体 700ms）。
+// 最後に消して、そのまま残す
 export const spriteFrames = keyframes`
   0% { background-position: 0% 0; opacity: 1; }
-  20% { background-position: 25% 0; }
-  40% { background-position: 50% 0; }
-  60% { background-position: 75% 0; }
-  80% { background-position: 100% 0; }
+  14.29% { background-position: 25% 0; }
+  28.57% { background-position: 50% 0; }
+  42.86% { background-position: 75% 0; }
+  57.14% { background-position: 100% 0; }
   100% { background-position: 100% 0; opacity: 0; }
 `
 
