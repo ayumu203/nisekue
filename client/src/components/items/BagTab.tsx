@@ -461,12 +461,12 @@ export function ItemDetailPanel({
           sx={{
             borderRadius: '12px',
             backgroundColor: colors.brassSoft,
-            p: 2,
+            p: { xs: 1.5, sm: 2 },
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 1.5,
+            flexWrap: 'nowrap',
+            gap: { xs: 0.75, sm: 1.5 },
           }}
         >
           <NumberField
@@ -475,7 +475,7 @@ export function ItemDetailPanel({
             value={listingDraft.unitPrice}
             onChange={(value) => onListingDraftChange({ ...listingDraft, unitPrice: value })}
           />
-          <Operator>×</Operator>
+          <Operator compact>×</Operator>
           <NumberField
             label={locale.quantity}
             unit={locale.quantityUnit}
@@ -484,8 +484,16 @@ export function ItemDetailPanel({
             disabled={item.kind === 'equipment'}
             width={80}
           />
-          <Operator>=</Operator>
-          <Box component="span" sx={{ fontSize: font.xxxl, fontWeight: 800, color: colors.text }}>
+          <Operator compact>=</Operator>
+          <Box
+            component="span"
+            sx={{
+              fontSize: { xs: font.lg, sm: font.xxxl },
+              fontWeight: 800,
+              color: colors.text,
+              whiteSpace: 'nowrap',
+            }}
+          >
             {formatGold(unitPrice * quantity)}
           </Box>
         </Box>

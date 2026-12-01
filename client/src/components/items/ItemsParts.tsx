@@ -332,7 +332,7 @@ export function ActionButton({
   )
 }
 
-// 数を入れる欄（出品の単価・数量）
+// 数を入れる欄（出品の単価・数量）。モバイルでは式が 1 行に収まるよう小さくする
 export function NumberField({
   value,
   onChange,
@@ -349,42 +349,55 @@ export function NumberField({
   width?: number
 }) {
   return (
-    <Box component="label" sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+    <Box component="label" sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, sm: 0.75 }, flexShrink: 0 }}>
       <InputBase
         value={value}
         onChange={(event) => onChange(event.target.value.replace(/[^0-9]/g, ''))}
         disabled={disabled}
         inputProps={{ inputMode: 'numeric', 'aria-label': label }}
         sx={{
-          width,
-          height: 50,
-          px: 1.5,
+          width: { xs: Math.round(width * 0.75), sm: width },
+          height: { xs: 40, sm: 50 },
+          px: { xs: 1, sm: 1.5 },
           boxSizing: 'border-box',
           border: `2px solid ${colors.slotLine}`,
           borderRadius: '10px',
           backgroundColor: palette.white,
           fontFamily: 'inherit',
-          fontSize: font.xxl,
+          fontSize: { xs: font.lg, sm: font.xxl },
           fontWeight: 800,
           color: colors.text,
           '& input': { textAlign: 'right', p: 0 },
           '&.Mui-disabled': { backgroundColor: colors.canvas },
         }}
       />
-      <Box component="span" sx={{ fontSize: font.lg, fontWeight: 800, color: colors.text }}>
+      <Box component="span" sx={{ fontSize: { xs: font.sm, sm: font.lg }, fontWeight: 800, color: colors.text }}>
         {unit}
       </Box>
     </Box>
   )
 }
 
-// 「×」「=」の記号
-export function Operator({ children, dark = false }: { children: ReactNode; dark?: boolean }) {
+// 「×」「=」の記号。compact はモバイルで小さくする（出品の式）
+export function Operator({
+  children,
+  dark = false,
+  compact = false,
+}: {
+  children: ReactNode
+  dark?: boolean
+  compact?: boolean
+}) {
   return (
     <Box
       component="span"
       aria-hidden="true"
-      sx={{ fontSize: font.xxl, fontWeight: 800, color: dark ? colors.forgeLabel : colors.label }}
+      sx={{
+        flexShrink: 0,
+        fontSize: compact ? { xs: font.lg, sm: font.xxl } : font.xxl,
+        fontWeight: 800,
+        color: dark ? colors.forgeLabel : colors.label,
+      }}
     >
       {children}
     </Box>
