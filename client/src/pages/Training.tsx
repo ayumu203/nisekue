@@ -113,7 +113,7 @@ export default function Training() {
   // 2 列に並べられる幅。これより狭いときは箱を縦に積み、ページごとスクロールする
   const isWide = useMediaQuery(theme.breakpoints.up('md'), { noSsr: true })
   const { canUseDebug } = useDebugStatus()
-  // ヘッダーメニューで開いているグループ（強化・交流・その他のうち 1 つだけ）
+  // ヘッダーメニューで開いているグループ（育成・交流・その他のうち 1 つだけ）
   const [openMenuGroup, setOpenMenuGroup] = useState<HomeMenuGroupKey | null>(null)
   const trainingMainRef = useRef<HTMLDivElement | null>(null)
   const trainingPanelRef = useRef<HTMLDivElement | null>(null)

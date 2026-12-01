@@ -34,6 +34,8 @@ type GamePanelProps = {
   bandSelectedColor?: string
   // 箱の外の真上にあるタブの帯とつなげる（上の角を丸めない）。スマホの転職画面で使う
   attachTop?: boolean
+  // 中身を隠して見出しの帯だけにする（スマホのチャットを閉じたとき）
+  collapsed?: boolean
 }
 
 // 上に帯の見出しが付いた白い箱（帯はふだん緑、訓練場は藍）。PC のホーム・クエスト・訓練場で使う
@@ -51,6 +53,7 @@ export default function GamePanel({
   bandColor = homePanelColors.band,
   bandSelectedColor = homePanelColors.bandSelected,
   attachTop = false,
+  collapsed = false,
 }: GamePanelProps) {
   return (
     <Box
@@ -167,7 +170,7 @@ export default function GamePanel({
           minHeight: 0,
           overflowY: fillHeight ? 'auto' : 'visible',
           p: disablePadding ? 0 : { xs: 2, sm: 2.5 },
-          display: disablePadding ? 'flex' : 'block',
+          display: collapsed ? 'none' : disablePadding ? 'flex' : 'block',
           flexDirection: 'column',
         }}
       >
