@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react'
-import { type ActiveMoveEffect, buildMoveEffectPlayback, type MoveEffectPlayback } from '@/components/quest/moveEffects'
+import {
+  type ActiveMoveEffect,
+  buildMoveEffectPlayback,
+  type MoveEffectConfig,
+  type MoveEffectPlayback,
+} from '@/components/quest/moveEffects'
 import type { QuestRunDetailResponse } from '@/schema/quest'
 
 const emptyEffects = new Map<string, ActiveMoveEffect>()
@@ -39,11 +44,15 @@ export type QuestMoveEffectsState = {
   isPlaying: boolean
 }
 
-function createProgress(lastTurnResults: QuestRunDetailResponse['lastTurnResults']): PlaybackProgress | null {
-  if (lastTurnResults == null) {
+function createProgress(
+  lastTurnResults: QuestRunDetailResponse['lastTurnResults'],
+  config: MoveEffectConfig | null,
+): PlaybackProgress | null {
+  // 設定（スプレッドシートの値）が取れていないあいだは流さない
+  if (lastTurnResults == null || config == null) {
     return null
   }
-  const playback = buildMoveEffectPlayback(lastTurnResults)
+  const playback = buildMoveEffectPlayback(lastTurnResults, config)
   if (playback.steps.length === 0) {
     return null
   }
@@ -54,7 +63,10 @@ function createProgress(lastTurnResults: QuestRunDetailResponse['lastTurnResults
  * ターンが解決されるたびに、そのターンの技エフェクトを行動の順に流す。
  * 画面を開いたときにすでにあるターン結果は流さない。
  */
-export function useQuestMoveEffects(lastTurnResults: QuestRunDetailResponse['lastTurnResults']): QuestMoveEffectsState {
+export function useQuestMoveEffects(
+  lastTurnResults: QuestRunDetailResponse['lastTurnResults'],
+  config: MoveEffectConfig | null,
+): QuestMoveEffectsState {
   // ラン詳細は SignalR の更新のたびに作り直されるので、解決時刻でターンを見分ける
   const playKey = lastTurnResults?.resolvedAt ?? null
   const [seenKey, setSeenKey] = useState(playKey)
@@ -62,7 +74,7 @@ export function useQuestMoveEffects(lastTurnResults: QuestRunDetailResponse['las
 
   if (playKey !== seenKey) {
     setSeenKey(playKey)
-    setProgress(createProgress(lastTurnResults))
+    setProgress(createProgress(lastTurnResults, config))
   }
 
   const playback = progress?.playback ?? null

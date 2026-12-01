@@ -17,6 +17,9 @@ import {
 } from '@mui/material'
 import type { SelectChangeEvent } from '@mui/material/Select'
 import { useRef, useState } from 'react'
+import useSWR from 'swr'
+import { getQuestMoveVisualEffects } from '@/api/quest'
+import { useAuth } from '@/contexts/useAuth'
 import QuestMoveEffectOverlay from '@/components/quest/QuestMoveEffectOverlay'
 import { getMoveEffectMotionSx } from '@/components/quest/moveEffectStyles'
 import { type ActiveMoveEffect, moveEffectEnemyKey, moveEffectParticipantKey } from '@/components/quest/moveEffects'
@@ -493,6 +496,13 @@ export default function QuestBattleStatusPanel({
   onSubmitCommand,
   locale,
 }: QuestBattleStatusPanelProps) {
+  // 技エフェクトの時間・大きさ・技ごとの定義（マスタデータのスプレッドシート由来）。取れなければエフェクトは出さない
+  const { session } = useAuth()
+  const { data: moveEffectConfig } = useSWR(
+    session?.access_token ? (['quest-move-visual-effects'] as const) : null,
+    () => getQuestMoveVisualEffects(session?.access_token ?? ''),
+    { revalidateOnFocus: false, revalidateIfStale: false },
+  )
   // ターンが解決されたら、使った技のエフェクトを行動の順に流す
   // 流しているあいだは、まだエフェクトが流れていない行動の HP の増減・倒れた表示を巻き戻す
   const {
@@ -500,7 +510,7 @@ export default function QuestBattleStatusPanel({
     resolveDisplayState,
     resolveForwardState,
     isPlaying: isMoveEffectPlaying,
-  } = useQuestMoveEffects(run.lastTurnResults)
+  } = useQuestMoveEffects(run.lastTurnResults, moveEffectConfig ?? null)
   // ターンが始まる前の敵の並びを覚えておく。フロアをクリアすると敵が次のフロアの敵に入れ替わるので、
   // エフェクトを流しているあいだはターン開始前の敵を表示し、流し終わってから入れ替える
   const turnKey = run.lastTurnResults?.resolvedAt ?? null

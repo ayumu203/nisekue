@@ -1,6 +1,10 @@
 import { Box } from '@mui/material'
-import { reducedMotionSx, spriteFrames } from '@/components/quest/moveEffectStyles'
-import { type ActiveMoveEffect, type MoveEffectAnchor, MOVE_EFFECT_SPRITE_MS } from '@/components/quest/moveEffects'
+import { getSpriteFramesKeyframes, reducedMotionSx } from '@/components/quest/moveEffectStyles'
+import {
+  type ActiveMoveEffect,
+  getMoveEffectSpriteDurationMs,
+  type MoveEffectAnchor,
+} from '@/components/quest/moveEffects'
 
 const anchorSx: Record<MoveEffectAnchor, (isEnemy: boolean) => object> = {
   center: () => ({ left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }),
@@ -10,12 +14,6 @@ const anchorSx: Record<MoveEffectAnchor, (isEnemy: boolean) => object> = {
   // 体の前（相手のいる側）に重ねる
   front: (isEnemy) => ({ left: isEnemy ? '20%' : '80%', top: '55%', transform: 'translate(-50%, -50%)' }),
 }
-
-// キャラの絵の枠の横幅に対するエフェクトの大きさ。
-// 味方の絵は縦長（横:縦 が平均 0.67:1）で、枠の横幅の 7 割ほどにしか描かれないので、
-// 正方形の敵の絵と見た目の比率がそろうよう小さめにする
-const allySizePercent = 90
-const defaultSizePercent = 120
 
 type QuestMoveEffectOverlayProps = {
   effect: ActiveMoveEffect | null | undefined
@@ -29,6 +27,9 @@ export default function QuestMoveEffectOverlay({ effect, isAlly, isEnemy }: Ques
     return null
   }
 
+  // 枠の横幅に対する大きさ。味方の絵は縦長で枠の 7 割ほどにしか描かれないので、敵より小さめの値にしてある
+  const sizePercent = isAlly ? effect.settings.allySizePercent : effect.settings.defaultSizePercent
+
   return (
     <>
       {effect.sprites.map((sprite) => (
@@ -37,17 +38,17 @@ export default function QuestMoveEffectOverlay({ effect, isAlly, isEnemy }: Ques
           aria-hidden="true"
           sx={{
             position: 'absolute',
-            width: `${isAlly ? allySizePercent : defaultSizePercent}%`,
+            width: `${sizePercent}%`,
             aspectRatio: '1',
             ...anchorSx[sprite.anchor](isEnemy),
             zIndex: 3,
             pointerEvents: 'none',
             backgroundImage: `url(${sprite.src})`,
-            backgroundSize: '500% 100%',
+            backgroundSize: `${sprite.frameCount * 100}% 100%`,
             backgroundRepeat: 'no-repeat',
             imageRendering: 'pixelated',
             opacity: 0,
-            animation: `${spriteFrames} ${MOVE_EFFECT_SPRITE_MS}ms step-end ${sprite.delayMs}ms 1 forwards`,
+            animation: `${getSpriteFramesKeyframes(effect.settings, sprite.frameCount)} ${getMoveEffectSpriteDurationMs(effect.settings, sprite.frameCount)}ms step-end ${sprite.delayMs}ms 1 forwards`,
             ...reducedMotionSx,
           }}
         />

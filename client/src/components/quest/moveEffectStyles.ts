@@ -1,25 +1,49 @@
 import { keyframes } from '@mui/material/styles'
-import type { ActiveMoveEffect, MoveEffectMotion } from '@/components/quest/moveEffects'
+import {
+  type ActiveMoveEffect,
+  getMoveEffectSpriteDurationMs,
+  type MoveEffectMotion,
+  type MoveEffectSettings,
+} from '@/components/quest/moveEffects'
 
-// 5 コマを横に並べた画像を 1 コマずつ送る（1 コマ 100ms、最後のコマは 300ms 残す。全体 700ms）。
-// 最後に消して、そのまま残す
-export const spriteFrames = keyframes`
-  0% { background-position: 0% 0; opacity: 1; }
-  14.29% { background-position: 25% 0; }
-  28.57% { background-position: 50% 0; }
-  42.86% { background-position: 75% 0; }
-  57.14% { background-position: 100% 0; }
-  100% { background-position: 100% 0; opacity: 0; }
-`
+const spriteFramesCache = new Map<string, ReturnType<typeof keyframes>>()
+
+/**
+ * frameCount コマを横に並べた画像を 1 コマずつ送る keyframes。
+ * 1 コマ frameMs、最後のコマは lastFrameMs 残してから消し、そのまま残す（step-end・forwards で使う）
+ */
+export function getSpriteFramesKeyframes(settings: MoveEffectSettings, frameCount: number) {
+  const cacheKey = `${frameCount}-${settings.frameMs}-${settings.lastFrameMs}`
+  const cached = spriteFramesCache.get(cacheKey)
+  if (cached != null) {
+    return cached
+  }
+
+  const totalMs = getMoveEffectSpriteDurationMs(settings, frameCount)
+  const toPercent = (ms: number) => `${((ms / totalMs) * 100).toFixed(3)}%`
+  const toPosition = (frameIndex: number) => `${((frameIndex / (frameCount - 1)) * 100).toFixed(3)}%`
+  const steps = Array.from(
+    { length: frameCount },
+    (_, frameIndex) =>
+      `${toPercent(frameIndex * settings.frameMs)} { background-position: ${toPosition(frameIndex)} 0;${frameIndex === 0 ? ' opacity: 1;' : ''} }`,
+  )
+  const created = keyframes`
+    ${steps.join(' ')}
+    100% { background-position: 100% 0; opacity: 0; }
+  `
+  spriteFramesCache.set(cacheKey, created)
+  return created
+}
 
 // --move-effect-direction：相手のいる向き（味方は 1、敵は -1）
+// --move-effect-step／--move-effect-hop：踏み込む距離・跳ねる高さ（スプレッドシートの値）
 const stepMotion = keyframes`
   0%, 100% { transform: translateX(0); }
-  40% { transform: translateX(calc(var(--move-effect-direction) * 14px)); }
+  40% { transform: translateX(calc(var(--move-effect-direction) * var(--move-effect-step))); }
 `
 const hopMotion = keyframes`
   0%, 100% { transform: translateY(0); }
-  35% { transform: translateY(-8px); }
+  35% { transform: translateY(calc(-1 * var(--move-effect-hop))); }
 `
 const shakeMotion = keyframes`
   0%, 100% { transform: translateX(0); }
@@ -61,6 +85,8 @@ export function getMoveEffectMotionSx(effect: ActiveMoveEffect | null | undefine
   const motion = motionAnimations[effect.motion.kind]
   return {
     '--move-effect-direction': isEnemy ? -1 : 1,
+    '--move-effect-step': `${effect.settings.stepDistancePx}px`,
+    '--move-effect-hop': `${effect.settings.hopHeightPx}px`,
     animation: `${motion.name} ${motion.durationMs}ms ease ${effect.motion.delayMs}ms ${motion.iterations}`,
     ...reducedMotionSx,
   }

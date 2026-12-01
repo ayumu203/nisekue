@@ -1,0 +1,12 @@
+move_id,sprite_file,sprite_anchor,sprite_file_2,sprite_anchor_2,frame_count,caster_motion,target_motion,stagger_ms
+101,101.png,Center,,,5,Step,Shake,0
+102,102.png,Center,,,5,Step,Shake,100
+103,103.png,Center,,,5,Step,ShakeStrong,0
+105,105.png,Center,,,5,Step,Shake,0
+106,106.png,Center,,,5,Hop,Shake,100
+108,108.png,Ground,,,5,Hop,Shake,0
+301,301.png,Center,,,5,Hop,,0
+402,402.png,Center,,,5,Hop,,100
+501,501.png,Overhead,501-shield.png,Front,5,Hop,,0
+502,502.png,Center,,,5,Hop,Twitch,0
+503,503.png,Ground,,,5,Hop,,200
