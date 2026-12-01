@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.SignalR;
 using server.application.quest;
 using server.domain.battle;
 using server.domain.move;
-using server.domain.move.visual;
 using server.domain.player;
 using server.domain.quest;
 using server.domain.quest.enums;
@@ -333,36 +332,6 @@ internal static class QuestEndpoints
             {
                 return Results.Conflict(new { message = ex.Message });
             }
-        });
-
-        // 技エフェクト（クエスト戦闘の見た目）の設定。マスタデータのスプレッドシートで調整する
-        questGroup.MapGet("/move-visual-effects", async (IMoveVisualEffectRepository moveVisualEffectRepository) =>
-        {
-            var settings = await moveVisualEffectRepository.GetSettingsAsync();
-            var effects = await moveVisualEffectRepository.GetAllAsync();
-            return Results.Ok(new
-            {
-                settings = new
-                {
-                    settings.FrameMs,
-                    settings.LastFrameMs,
-                    settings.ActionGapMs,
-                    settings.HitDelayMs,
-                    settings.AllySizePercent,
-                    settings.DefaultSizePercent,
-                    settings.StepDistancePx,
-                    settings.HopHeightPx,
-                },
-                effects = effects.Select(effect => new
-                {
-                    MoveId = effect.MoveId.Id,
-                    Sprites = effect.Sprites.Select(sprite => new { sprite.FileName, sprite.Anchor }).ToArray(),
-                    effect.FrameCount,
-                    effect.CasterMotion,
-                    effect.TargetMotion,
-                    effect.StaggerMs,
-                }).ToArray(),
-            });
         });
 
         questGroup.MapGet("/runs/{runId:guid}", async (

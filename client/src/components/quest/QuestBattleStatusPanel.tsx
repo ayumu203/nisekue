@@ -16,16 +16,9 @@ import {
   Typography,
 } from '@mui/material'
 import type { SelectChangeEvent } from '@mui/material/Select'
-import { useRef, useState } from 'react'
-import useSWR from 'swr'
-import { getQuestMoveVisualEffects } from '@/api/quest'
-import { useAuth } from '@/contexts/useAuth'
-import QuestMoveEffectOverlay from '@/components/quest/QuestMoveEffectOverlay'
-import { getMoveEffectMotionSx } from '@/components/quest/moveEffectStyles'
-import { type ActiveMoveEffect, moveEffectEnemyKey, moveEffectParticipantKey } from '@/components/quest/moveEffects'
+import { useRef } from 'react'
 import { greenOutlinedInputSx, playerHpBarSx, softGreenButtonSx } from '@/constants/styles'
 import { resolveCharacterAssetPath, resolvePublicAssetPath } from '@/lib/assets'
-import { useQuestMoveEffects } from '@/hooks/useQuestMoveEffects'
 import { resolveEndlessBattlefield } from '@/lib/endless'
 import type { MoveAttackRange } from '@/schema/player'
 import type {
@@ -230,7 +223,6 @@ type BattleSpriteProps = {
   bottom: string
   scale?: number
   chatMessage?: QuestChatMessageView | null
-  moveEffect?: ActiveMoveEffect | null
 }
 
 function BattleSprite({
@@ -248,7 +240,6 @@ function BattleSprite({
   bottom,
   scale = 1,
   chatMessage,
-  moveEffect = null,
 }: BattleSpriteProps) {
   const spriteSrc = isAlly ? resolveCharacterAssetPath(imagePath) : imagePath ? resolvePublicAssetPath(imagePath) : null
   const bubbleText = chatMessage ? truncateChatBubbleText(chatMessage.message, 50) : null
@@ -365,17 +356,14 @@ function BattleSprite({
       </Stack>
 
       <Box
-        key={moveEffect?.key ?? 'idle'}
         sx={{
           position: 'relative',
           height: { xs: 94, sm: 106, md: 120, lg: 160, xl: 190 },
           display: 'flex',
           alignItems: 'flex-end',
           justifyContent: 'center',
-          ...getMoveEffectMotionSx(moveEffect, isEnemy),
         }}
       >
-        <QuestMoveEffectOverlay effect={moveEffect} isAlly={isAlly} isEnemy={isEnemy} />
         {spriteSrc ? (
           <Box
             component="img"
@@ -496,31 +484,6 @@ export default function QuestBattleStatusPanel({
   onSubmitCommand,
   locale,
 }: QuestBattleStatusPanelProps) {
-  // 技エフェクトの時間・大きさ・技ごとの定義（マスタデータのスプレッドシート由来）。取れなければエフェクトは出さない
-  const { session } = useAuth()
-  const { data: moveEffectConfig } = useSWR(
-    session?.access_token ? (['quest-move-visual-effects'] as const) : null,
-    () => getQuestMoveVisualEffects(session?.access_token ?? ''),
-    { revalidateOnFocus: false, revalidateIfStale: false },
-  )
-  // ターンが解決されたら、使った技のエフェクトを行動の順に流す
-  // 流しているあいだは、まだエフェクトが流れていない行動の HP の増減・倒れた表示を巻き戻す
-  const {
-    effects: moveEffects,
-    resolveDisplayState,
-    resolveForwardState,
-    isPlaying: isMoveEffectPlaying,
-  } = useQuestMoveEffects(run.lastTurnResults, moveEffectConfig ?? null)
-  // ターンが始まる前の敵の並びを覚えておく。フロアをクリアすると敵が次のフロアの敵に入れ替わるので、
-  // エフェクトを流しているあいだはターン開始前の敵を表示し、流し終わってから入れ替える
-  const turnKey = run.lastTurnResults?.resolvedAt ?? null
-  const [enemySnapshot, setEnemySnapshot] = useState({ turnKey, current: run.enemies, beforeTurn: run.enemies })
-  if (enemySnapshot.turnKey !== turnKey) {
-    setEnemySnapshot({ turnKey, current: run.enemies, beforeTurn: enemySnapshot.current })
-  } else if (enemySnapshot.current !== run.enemies) {
-    setEnemySnapshot({ ...enemySnapshot, current: run.enemies })
-  }
-  const shownEnemies = isMoveEffectPlaying ? enemySnapshot.beforeTurn : run.enemies
   // エンドレスはテーマ帯ごとに背景を切り替える。
   const effectiveBattlefieldImagePath = run.floor.isEndless
     ? (resolveEndlessBattlefield(run.floor.themeNo) ?? battlefieldImagePath)
@@ -908,22 +871,14 @@ export default function QuestBattleStatusPanel({
               allyTargetState = 'preview'
             }
 
-            const memberEffectKey = moveEffectParticipantKey(member.participantId)
-            const memberDisplay = resolveDisplayState(
-              memberEffectKey,
-              member.currentHp,
-              member.maxHp ?? null,
-              member.isDead,
-            )
-
             return (
               <BattleSprite
                 key={member.participantId}
                 name={member.displayName}
                 imagePath={member.imagePath}
-                hp={memberDisplay.hp}
+                hp={member.currentHp}
                 maxHp={member.maxHp}
-                isDead={memberDisplay.isDead}
+                isDead={member.isDead}
                 isAlly
                 targetState={allyTargetState}
                 onClick={
@@ -938,28 +893,22 @@ export default function QuestBattleStatusPanel({
                 bottom={position.bottom}
                 scale={battleRowScale[member.position.row]}
                 chatMessage={allyChatMap.get(member.participantId) ?? null}
-                moveEffect={moveEffects.get(memberEffectKey)}
               />
             )
           })}
 
-          {shownEnemies.map((enemy) => {
+          {run.enemies.map((enemy) => {
             const position = enemyPositions[enemy.position.row][enemy.position.column]
             const targetKey = `${enemy.position.row}:${enemy.position.column}`
-            const enemyEffectKey = moveEffectEnemyKey(enemy.enemyInstanceId)
-            // 流しているあいだの敵はターン開始前の値なので、流れ終わった行動の分を足していく
-            const enemyDisplay = isMoveEffectPlaying
-              ? resolveForwardState(enemyEffectKey, enemy.currentHp, enemy.maxHp ?? null, enemy.isDead)
-              : { hp: enemy.currentHp, isDead: enemy.isDead }
 
             return (
               <BattleSprite
                 key={enemy.enemyInstanceId}
                 name={enemy.name}
                 imagePath={enemy.imagePath}
-                hp={enemyDisplay.hp}
+                hp={enemy.currentHp}
                 maxHp={enemy.maxHp}
-                isDead={enemyDisplay.isDead}
+                isDead={enemy.isDead}
                 isAlly={false}
                 isEnemy
                 isSelected={targetKey === anchorTargetKey}
@@ -985,7 +934,6 @@ export default function QuestBattleStatusPanel({
                 left={position.left}
                 bottom={position.bottom}
                 scale={battleRowScale[enemy.position.row]}
-                moveEffect={moveEffects.get(enemyEffectKey)}
               />
             )
           })}

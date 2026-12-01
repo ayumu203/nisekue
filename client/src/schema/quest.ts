@@ -64,43 +64,6 @@ export const questStageSummarySchema = z.object({
 
 export const getQuestStagesResponseSchema = z.array(questStageSummarySchema)
 
-// 技エフェクト（クエスト戦闘の見た目）の設定。マスタデータのスプレッドシート由来
-export const questMoveVisualEffectAnchorSchema = z.enum(['Center', 'Ground', 'Overhead', 'Front'])
-export const questMoveVisualEffectCasterMotionSchema = z.enum(['Step', 'Hop'])
-export const questMoveVisualEffectTargetMotionSchema = z.enum(['Shake', 'ShakeStrong', 'Twitch'])
-
-export const questMoveVisualEffectSettingsSchema = z.object({
-  frameMs: z.number().int().positive(),
-  lastFrameMs: z.number().int().positive(),
-  actionGapMs: z.number().int().nonnegative(),
-  hitDelayMs: z.number().int().nonnegative(),
-  allySizePercent: z.number().int().positive(),
-  defaultSizePercent: z.number().int().positive(),
-  stepDistancePx: z.number().int().nonnegative(),
-  hopHeightPx: z.number().int().nonnegative(),
-})
-
-export const questMoveVisualEffectSchema = z.object({
-  moveId: z.number().int().positive(),
-  sprites: z
-    .array(
-      z.object({
-        fileName: z.string().min(1),
-        anchor: questMoveVisualEffectAnchorSchema,
-      }),
-    )
-    .min(1),
-  frameCount: z.number().int().min(2),
-  casterMotion: questMoveVisualEffectCasterMotionSchema,
-  targetMotion: questMoveVisualEffectTargetMotionSchema.nullable(),
-  staggerMs: z.number().int().nonnegative(),
-})
-
-export const getQuestMoveVisualEffectsResponseSchema = z.object({
-  settings: questMoveVisualEffectSettingsSchema,
-  effects: z.array(questMoveVisualEffectSchema),
-})
-
 export const questRoomParticipantSchema = z.object({
   participantId: questParticipantIdSchema,
   type: questParticipantTypeSchema,
@@ -461,10 +424,6 @@ export const questRunHubErrorEventSchema = z.object({
 })
 
 export type GetQuestStagesResponse = z.infer<typeof getQuestStagesResponseSchema>
-export type QuestMoveVisualEffectAnchor = z.infer<typeof questMoveVisualEffectAnchorSchema>
-export type QuestMoveVisualEffectSettings = z.infer<typeof questMoveVisualEffectSettingsSchema>
-export type QuestMoveVisualEffect = z.infer<typeof questMoveVisualEffectSchema>
-export type GetQuestMoveVisualEffectsResponse = z.infer<typeof getQuestMoveVisualEffectsResponseSchema>
 export type BattleRow = z.infer<typeof battleRowSchema>
 export type BattleColumn = z.infer<typeof battleColumnSchema>
 export type CreateQuestRoomRequest = z.infer<typeof createQuestRoomRequestSchema>

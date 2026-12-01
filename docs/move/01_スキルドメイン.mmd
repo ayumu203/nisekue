@@ -105,41 +105,6 @@ classDiagram
         class IJobMoveLearningRuleRepository {
             +JobMoveLearningRule GetByJob(job: Job)
         }
-
-        %% 技エフェクト（クエスト戦闘の見た目）の設定。move_visual_effect_settings.csv（1 行）
-        class MoveVisualEffectSettings {
-            <<Value Object>>
-            +int FrameMs
-            +int LastFrameMs
-            +int ActionGapMs
-            +int HitDelayMs
-            +int AllySizePercent
-            +int DefaultSizePercent
-            +int StepDistancePx
-            +int HopHeightPx
-        }
-
-        %% 技ごとのエフェクト。move_visual_effects.csv（技ごとに 1 行）
-        class MoveVisualEffect {
-            <<Value Object>>
-            +MoveId MoveId
-            +IReadOnlyList~MoveVisualEffectSprite~ Sprites
-            +int FrameCount
-            +MoveVisualEffectCasterMotion CasterMotion
-            +MoveVisualEffectTargetMotion? TargetMotion
-            +int StaggerMs
-        }
-
-        class MoveVisualEffectSprite {
-            <<Value Object>>
-            +string FileName
-            +MoveVisualEffectAnchor Anchor
-        }
-
-        class IMoveVisualEffectRepository {
-            +Task~MoveVisualEffectSettings~ GetSettingsAsync()
-            +Task~IReadOnlyList~MoveVisualEffect~~ GetAllAsync()
-        }
     }
 
     JobMoveLearningRule *-- MoveId : has ordered
@@ -152,7 +117,3 @@ classDiagram
     MoveEffect *-- BuffEffect : optional
     IMoveRepository ..> Move : loads
     IJobMoveLearningRuleRepository ..> JobMoveLearningRule : returns
-    MoveVisualEffect *-- MoveId : refers
-    MoveVisualEffect *-- MoveVisualEffectSprite : 1..2
-    IMoveVisualEffectRepository ..> MoveVisualEffectSettings : returns
-    IMoveVisualEffectRepository ..> MoveVisualEffect : loads

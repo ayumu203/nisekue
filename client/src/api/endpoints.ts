@@ -86,7 +86,6 @@ import {
   executeTrainingResponseSchema,
 } from '@/schema/training'
 import {
-  getQuestMoveVisualEffectsResponseSchema,
   getQuestStagesResponseSchema,
   createQuestRoomRequestSchema,
   updateQuestRoomRestrictionsRequestSchema,
@@ -468,11 +467,6 @@ export const endpoints = {
       path: '/quest/stages',
       method: 'GET',
       responseSchema: getQuestStagesResponseSchema,
-    },
-    getMoveVisualEffects: {
-      path: '/quest/move-visual-effects',
-      method: 'GET',
-      responseSchema: getQuestMoveVisualEffectsResponseSchema,
     },
     createRoom: {
       path: '/quest/rooms',

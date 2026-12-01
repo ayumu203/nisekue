@@ -3,7 +3,6 @@ import { fetchSafely } from '@/api/http'
 import { extractErrorMessage, resolveApiBaseUrl } from '@/api/util'
 import type {
   CreateQuestRoomRequest,
-  GetQuestMoveVisualEffectsResponse,
   GetQuestStagesResponse,
   ListQuestRoomsRequest,
   ListQuestRoomsResponse,
@@ -45,23 +44,6 @@ export async function getQuestStages(accessToken: string): Promise<GetQuestStage
   }
 
   return endpoints.quest.getStages.responseSchema.parse(json)
-}
-
-export async function getQuestMoveVisualEffects(accessToken: string): Promise<GetQuestMoveVisualEffectsResponse> {
-  const apiBaseUrl = resolveApiBaseUrl()
-
-  const response = await fetchSafely(`${apiBaseUrl}${endpoints.quest.getMoveVisualEffects.path}`, {
-    method: endpoints.quest.getMoveVisualEffects.method,
-    headers: createAuthorizedHeaders(accessToken, null),
-  })
-
-  const json: unknown = await response.json().catch(() => null)
-
-  if (!response.ok) {
-    throw new Error(extractErrorMessage(json, '技エフェクトの設定の取得に失敗しました'))
-  }
-
-  return endpoints.quest.getMoveVisualEffects.responseSchema.parse(json)
 }
 
 export async function createQuestRoom(
