@@ -11,13 +11,20 @@ const anchorSx: Record<MoveEffectAnchor, (isEnemy: boolean) => object> = {
   front: (isEnemy) => ({ left: isEnemy ? '20%' : '80%', top: '55%', transform: 'translate(-50%, -50%)' }),
 }
 
+// キャラの絵の枠の横幅に対するエフェクトの大きさ。
+// 味方の絵は縦長（横:縦 が平均 0.67:1）で、枠の横幅の 7 割ほどにしか描かれないので、
+// 正方形の敵の絵と見た目の比率がそろうよう小さめにする
+const allySizePercent = 90
+const defaultSizePercent = 120
+
 type QuestMoveEffectOverlayProps = {
   effect: ActiveMoveEffect | null | undefined
+  isAlly: boolean
   isEnemy: boolean
 }
 
 /** キャラの絵の枠の中に、技エフェクトの絵を重ねる */
-export default function QuestMoveEffectOverlay({ effect, isEnemy }: QuestMoveEffectOverlayProps) {
+export default function QuestMoveEffectOverlay({ effect, isAlly, isEnemy }: QuestMoveEffectOverlayProps) {
   if (effect == null || effect.sprites.length === 0) {
     return null
   }
@@ -30,7 +37,7 @@ export default function QuestMoveEffectOverlay({ effect, isEnemy }: QuestMoveEff
           aria-hidden="true"
           sx={{
             position: 'absolute',
-            width: '120%',
+            width: `${isAlly ? allySizePercent : defaultSizePercent}%`,
             aspectRatio: '1',
             ...anchorSx[sprite.anchor](isEnemy),
             zIndex: 3,

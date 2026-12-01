@@ -372,7 +372,7 @@ function BattleSprite({
           ...getMoveEffectMotionSx(moveEffect, isEnemy),
         }}
       >
-        <QuestMoveEffectOverlay effect={moveEffect} isEnemy={isEnemy} />
+        <QuestMoveEffectOverlay effect={moveEffect} isAlly={isAlly} isEnemy={isEnemy} />
         {spriteSrc ? (
           <Box
             component="img"
