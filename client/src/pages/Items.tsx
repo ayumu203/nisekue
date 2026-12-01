@@ -113,7 +113,7 @@ export default function Items() {
   // 持ち物
   const [selectedBagKey, setSelectedBagKey] = useState<string | null>(null)
   const [listingKey, setListingKey] = useState<string | null>(null)
-  const [listingDraft, setListingDraft] = useState<ListingDraft>({ unitPrice: '10', quantity: '1' })
+  const [listingDraft, setListingDraft] = useState<ListingDraft>({ unitPrice: '1000', quantity: '1' })
   const [pendingUseItem, setPendingUseItem] = useState<ItemStackView | null>(null)
 
   // 合成
@@ -455,7 +455,7 @@ export default function Items() {
           onEquip={() => selectedBagItem?.kind === 'equipment' && void handleEquip(selectedBagItem)}
           onUse={() => selectedBagItem?.kind === 'item' && handleUseItem(selectedBagItem)}
           onStartListing={() => {
-            setListingDraft({ unitPrice: '10', quantity: '1' })
+            setListingDraft({ unitPrice: '1000', quantity: '1' })
             setListingKey(selectedBagKeyResolved)
           }}
           onCancelListing={() => setListingKey(null)}
