@@ -132,8 +132,6 @@ export default function QuestRunResultPanel({
       >
         <Box
           sx={{
-            position: 'relative',
-            zIndex: 1,
             alignSelf: 'stretch',
             px: { xs: 2, md: 4 },
             py: 2,
@@ -205,23 +203,12 @@ export default function QuestRunResultPanel({
                 />
               </ButtonBase>
               {isLogOpen ? (
-                // 帯の真下に、帯と同じ幅・同じ色でつなげて出す（パーティの上に重ねる）
-                <Box
-                  id={logId}
-                  sx={{
-                    position: 'absolute',
-                    top: '100%',
-                    left: 0,
-                    right: 0,
-                    px: { xs: 2, md: 4 },
-                    pb: 2,
-                    backgroundColor: withAlpha(palette.black, 0.5),
-                  }}
-                >
+                // 帯の中に出して帯ごと下へ伸ばす（パーティには重ねない）
+                <Box id={logId} sx={{ mt: 1 }}>
                   <Stack
                     spacing={0.75}
                     sx={{
-                      maxHeight: 168,
+                      maxHeight: 240,
                       overflowY: 'auto',
                       px: { xs: 2, md: 4 },
                       py: 2.5,
