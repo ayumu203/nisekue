@@ -16,7 +16,7 @@ import {
   Typography,
 } from '@mui/material'
 import type { SelectChangeEvent } from '@mui/material/Select'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import QuestMoveEffectOverlay from '@/components/quest/QuestMoveEffectOverlay'
 import { getMoveEffectMotionSx } from '@/components/quest/moveEffectStyles'
 import { type ActiveMoveEffect, moveEffectEnemyKey, moveEffectParticipantKey } from '@/components/quest/moveEffects'
@@ -494,7 +494,23 @@ export default function QuestBattleStatusPanel({
   locale,
 }: QuestBattleStatusPanelProps) {
   // ターンが解決されたら、使った技のエフェクトを行動の順に流す
-  const moveEffects = useQuestMoveEffects(run.lastTurnResults)
+  // 流しているあいだは、まだエフェクトが流れていない行動の HP の増減・倒れた表示を巻き戻す
+  const {
+    effects: moveEffects,
+    resolveDisplayState,
+    resolveForwardState,
+    isPlaying: isMoveEffectPlaying,
+  } = useQuestMoveEffects(run.lastTurnResults)
+  // ターンが始まる前の敵の並びを覚えておく。フロアをクリアすると敵が次のフロアの敵に入れ替わるので、
+  // エフェクトを流しているあいだはターン開始前の敵を表示し、流し終わってから入れ替える
+  const turnKey = run.lastTurnResults?.resolvedAt ?? null
+  const [enemySnapshot, setEnemySnapshot] = useState({ turnKey, current: run.enemies, beforeTurn: run.enemies })
+  if (enemySnapshot.turnKey !== turnKey) {
+    setEnemySnapshot({ turnKey, current: run.enemies, beforeTurn: enemySnapshot.current })
+  } else if (enemySnapshot.current !== run.enemies) {
+    setEnemySnapshot({ ...enemySnapshot, current: run.enemies })
+  }
+  const shownEnemies = isMoveEffectPlaying ? enemySnapshot.beforeTurn : run.enemies
   // エンドレスはテーマ帯ごとに背景を切り替える。
   const effectiveBattlefieldImagePath = run.floor.isEndless
     ? (resolveEndlessBattlefield(run.floor.themeNo) ?? battlefieldImagePath)
@@ -882,14 +898,22 @@ export default function QuestBattleStatusPanel({
               allyTargetState = 'preview'
             }
 
+            const memberEffectKey = moveEffectParticipantKey(member.participantId)
+            const memberDisplay = resolveDisplayState(
+              memberEffectKey,
+              member.currentHp,
+              member.maxHp ?? null,
+              member.isDead,
+            )
+
             return (
               <BattleSprite
                 key={member.participantId}
                 name={member.displayName}
                 imagePath={member.imagePath}
-                hp={member.currentHp}
+                hp={memberDisplay.hp}
                 maxHp={member.maxHp}
-                isDead={member.isDead}
+                isDead={memberDisplay.isDead}
                 isAlly
                 targetState={allyTargetState}
                 onClick={
@@ -904,23 +928,28 @@ export default function QuestBattleStatusPanel({
                 bottom={position.bottom}
                 scale={battleRowScale[member.position.row]}
                 chatMessage={allyChatMap.get(member.participantId) ?? null}
-                moveEffect={moveEffects.get(moveEffectParticipantKey(member.participantId))}
+                moveEffect={moveEffects.get(memberEffectKey)}
               />
             )
           })}
 
-          {run.enemies.map((enemy) => {
+          {shownEnemies.map((enemy) => {
             const position = enemyPositions[enemy.position.row][enemy.position.column]
             const targetKey = `${enemy.position.row}:${enemy.position.column}`
+            const enemyEffectKey = moveEffectEnemyKey(enemy.enemyInstanceId)
+            // 流しているあいだの敵はターン開始前の値なので、流れ終わった行動の分を足していく
+            const enemyDisplay = isMoveEffectPlaying
+              ? resolveForwardState(enemyEffectKey, enemy.currentHp, enemy.maxHp ?? null, enemy.isDead)
+              : { hp: enemy.currentHp, isDead: enemy.isDead }
 
             return (
               <BattleSprite
                 key={enemy.enemyInstanceId}
                 name={enemy.name}
                 imagePath={enemy.imagePath}
-                hp={enemy.currentHp}
+                hp={enemyDisplay.hp}
                 maxHp={enemy.maxHp}
-                isDead={enemy.isDead}
+                isDead={enemyDisplay.isDead}
                 isAlly={false}
                 isEnemy
                 isSelected={targetKey === anchorTargetKey}
@@ -946,7 +975,7 @@ export default function QuestBattleStatusPanel({
                 left={position.left}
                 bottom={position.bottom}
                 scale={battleRowScale[enemy.position.row]}
-                moveEffect={moveEffects.get(moveEffectEnemyKey(enemy.enemyInstanceId))}
+                moveEffect={moveEffects.get(enemyEffectKey)}
               />
             )
           })}

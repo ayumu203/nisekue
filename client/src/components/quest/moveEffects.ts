@@ -81,14 +81,28 @@ export type ActiveMoveEffect = {
 }
 
 export type MoveEffectStep = {
+  /** ターン結果の actions での位置 */
+  actionIndex: number
   startMs: number
-  /** キャラのキー（moveEffectActorKey）→ エフェクト */
+  /** この行動の HP の増減を表示に反映する時刻（当たった瞬間） */
+  hitMs: number
+  /** この行動で倒れたことを表示に反映する時刻（エフェクトの絵が消えたあと） */
+  endMs: number
+  /** キャラのキー（moveEffectParticipantKey / moveEffectEnemyKey）→ エフェクト */
   effects: Map<string, ActiveMoveEffect>
+}
+
+/** 1 回の行動で 1 体のキャラに起きた変化 */
+export type MoveEffectTargetChange = {
+  hpChange: number
+  isDeadAfterAction: boolean
 }
 
 export type MoveEffectPlayback = {
   steps: MoveEffectStep[]
   totalMs: number
+  /** 行動ごと（actions と同じ順）の、キャラのキー → 変化 */
+  actionChanges: Array<Map<string, MoveEffectTargetChange>>
 }
 
 export function moveEffectParticipantKey(participantId: string): string {
@@ -163,9 +177,32 @@ export function buildMoveEffectPlayback(lastTurnResults: LastTurnResults): MoveE
     })
 
     const targetCount = Math.max(1, action.targetSummaries.length)
-    steps.push({ startMs: cursorMs, effects })
-    cursorMs += MOVE_EFFECT_SPRITE_MS + (targetCount - 1) * definition.staggerMs + ACTION_GAP_MS
+    const lastSpriteEndMs = cursorMs + (targetCount - 1) * definition.staggerMs + MOVE_EFFECT_SPRITE_MS
+    steps.push({
+      actionIndex,
+      startMs: cursorMs,
+      hitMs: cursorMs + (targetCount - 1) * definition.staggerMs + HIT_DELAY_MS,
+      endMs: lastSpriteEndMs,
+      effects,
+    })
+    cursorMs = lastSpriteEndMs + ACTION_GAP_MS
   })
 
-  return { steps, totalMs: cursorMs }
+  const actionChanges = lastTurnResults.actions.map((action) => {
+    const changes = new Map<string, MoveEffectTargetChange>()
+    action.targetSummaries.forEach((target) => {
+      const targetKey = toKey(target.targetParticipantId, target.targetEnemyInstanceId)
+      if (targetKey == null) {
+        return
+      }
+      const current = changes.get(targetKey)
+      changes.set(targetKey, {
+        hpChange: (current?.hpChange ?? 0) + target.hpChange,
+        isDeadAfterAction: target.isDeadAfterAction,
+      })
+    })
+    return changes
+  })
+
+  return { steps, totalMs: cursorMs, actionChanges }
 }
