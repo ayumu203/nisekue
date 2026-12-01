@@ -16,7 +16,6 @@ type TrainingMovePlanFormProps = {
   player: GetPlayerResponse
   moveIds: Array<number | null>
   isActionDisabled: boolean
-  lockRemainingSeconds: number
   onChangeMoveId: (turnIndex: number, moveId: number | null) => void
   submitButtonId?: string
   // チュートリアルの矢印で指す技の選択欄（何ターン目か と 付ける id）
@@ -129,17 +128,7 @@ function formatSlotDetail(mpCost: number, targetLabel: string): string {
   return locale.moveSlotDetail.replace('{{cost}}', String(mpCost)).replace('{{target}}', targetLabel)
 }
 
-function BattleButton({
-  id,
-  disabled,
-  lockRemainingSeconds,
-  onClick,
-}: {
-  id?: string
-  disabled: boolean
-  lockRemainingSeconds: number
-  onClick: () => void
-}) {
+function BattleButton({ id, disabled, onClick }: { id?: string; disabled: boolean; onClick: () => void }) {
   return (
     <Button
       id={id}
@@ -164,9 +153,7 @@ function BattleButton({
         },
       }}
     >
-      {lockRemainingSeconds > 0
-        ? locale.rematchInSeconds.replace('{{seconds}}', String(lockRemainingSeconds))
-        : locale.startBattle}
+      {locale.startBattle}
     </Button>
   )
 }
@@ -177,7 +164,6 @@ export default function TrainingMovePlanForm({
   player,
   moveIds,
   isActionDisabled,
-  lockRemainingSeconds,
   onChangeMoveId,
   submitButtonId,
   tutorialMoveSelect,
@@ -192,12 +178,7 @@ export default function TrainingMovePlanForm({
   const enemyImageSrc = enemy ? resolvePublicAssetPath(enemy.imagePath) : null
 
   const battleButton = (
-    <BattleButton
-      id={submitButtonId}
-      disabled={isActionDisabled || !hasEnemy}
-      lockRemainingSeconds={lockRemainingSeconds}
-      onClick={() => void onSubmit()}
-    />
+    <BattleButton id={submitButtonId} disabled={isActionDisabled || !hasEnemy} onClick={() => void onSubmit()} />
   )
 
   const turnSlots = (

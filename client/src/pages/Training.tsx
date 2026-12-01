@@ -48,7 +48,6 @@ function playerSummaryToDisplayEnemy(opponent: PlayerSummary): TrainingEnemy {
   }
 }
 
-const TRAINING_COOLDOWN_MS = 1000
 // PC は NPC と同じ小さいカードを 2 段まで出す
 const PVP_OPPONENTS_PAGE_SIZE = 16
 const PVP_OPPONENTS_PAGE_SIZE_MOBILE = 5
@@ -125,9 +124,6 @@ export default function Training() {
   const [trainingResult, setTrainingResult] = useState<ExecuteTrainingResponse | null>(null)
   const notify = useNotify()
   const [isTrainingSubmitting, setIsTrainingSubmitting] = useState(false)
-  const [trainingLockUntilMs, setTrainingLockUntilMs] = useState(0)
-  const [trainingLockRemainingMs, setTrainingLockRemainingMs] = useState(0)
-  const trainingLockRemainingSeconds = Math.ceil(trainingLockRemainingMs / 1000)
   const [plannedMoveIds, setPlannedMoveIds] = useState<Array<number | null> | null>(null)
   const [lastSubmittedMoveIds, setLastSubmittedMoveIds] = useState<Array<number | null> | null>(null)
   const prevLevelRef = useRef<number | undefined>(undefined)
@@ -155,21 +151,6 @@ export default function Training() {
     const step = getTutorialStep(userId)
     setTutorialStepState(step)
   }, [userId])
-
-  useEffect(() => {
-    if (trainingLockUntilMs <= Date.now()) {
-      setTrainingLockRemainingMs(0)
-      return
-    }
-
-    const update = () => {
-      setTrainingLockRemainingMs(Math.max(0, trainingLockUntilMs - Date.now()))
-    }
-
-    update()
-    const timerId = window.setInterval(update, 250)
-    return () => window.clearInterval(timerId)
-  }, [trainingLockUntilMs])
 
   useEffect(() => {
     if (!isMobile || (!selectedEnemy && !selectedOpponent) || trainingResult || !plannedMoveIds) {
@@ -332,7 +313,8 @@ export default function Training() {
     }
   }, [notify, trainingEnemies])
 
-  const isBattleLocked = isTrainingSubmitting || trainingLockRemainingSeconds > 0
+  // 戦闘の送信中は戦闘ボタンを押せなくする
+  const isBattleLocked = isTrainingSubmitting
   const isTrainingActionDisabled = isBattleLocked
   const isOpponentMode = mode === 'player' && selectedOpponent !== null
   const playerExp = player?.exp
@@ -404,7 +386,6 @@ export default function Training() {
       }
     } finally {
       setIsTrainingSubmitting(false)
-      setTrainingLockUntilMs(Date.now() + TRAINING_COOLDOWN_MS)
     }
   }
 
@@ -450,7 +431,6 @@ export default function Training() {
       }
     } finally {
       setIsTrainingSubmitting(false)
-      setTrainingLockUntilMs(Date.now() + TRAINING_COOLDOWN_MS)
     }
   }
 
@@ -643,7 +623,6 @@ export default function Training() {
           player={player}
           moveIds={plannedMoveIds}
           isActionDisabled={isTrainingActionDisabled}
-          lockRemainingSeconds={trainingLockRemainingSeconds}
           onChangeMoveId={handleChangePlannedMoveId}
           tutorialMoveSelect={
             tutorialStep === 'training-move-select' && nextTutorialMoveTurnIndex !== null
