@@ -12,17 +12,16 @@ public class CsvLoginBonusRewardRepositoryTests
     private const string Header = "course,day_no,reward_type,item_id,equipment_id,quantity,gold_amount,job_rank";
 
     [Fact]
-    public void GetRewards_WithFixture_ReturnsBeginnerThenRepeatsDaily()
+    public void GetRewards_WithFixture_ReturnsBeginnerDaysOnly()
     {
         var repository = CreateDefault();
 
         repository.BeginnerDays.Should().Be(5);
-        repository.DailyDays.Should().Be(1);
+        repository.DailyDays.Should().Be(0);
         repository.GetRewards(1).Select(x => x.EquipmentId).Should().Equal(new EquipmentId(1008), new EquipmentId(2017));
         repository.GetRewards(2).Should().ContainSingle().Which.Should().Be(RewardDefinition.ChangeJobItem(2, 1));
         repository.GetRewards(5).Should().ContainSingle().Which.Should().Be(RewardDefinition.Gold(50000));
-        repository.GetRewards(6).Should().Equal(RewardDefinition.Gold(3000), RewardDefinition.Item(new ItemId(3071), 1));
-        repository.GetRewards(30).Should().Equal(repository.GetRewards(6));
+        repository.GetRewards(6).Should().BeEmpty();
     }
 
     [Theory]

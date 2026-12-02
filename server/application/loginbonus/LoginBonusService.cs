@@ -35,7 +35,7 @@ public sealed class LoginBonusService(
         }
 
         var masteredJobs = await LoadMasteredJobsAsync(dbContext, playerId.Value);
-        int? pendingDay = player.LoginBonusClaimedDay < player.LoginDayCount ? player.LoginBonusClaimedDay + 1 : null;
+        int? pendingDay = NextPendingDay(player.LoginBonusClaimedDay, player.LoginDayCount);
         var pendingRewards = pendingDay is null
             ? []
             : await rewardResolver.ToViewsAsync(loginBonusRewardRepository.GetRewards(pendingDay.Value), masteredJobs, includeChoices: true);
@@ -68,7 +68,7 @@ public sealed class LoginBonusService(
             : null;
 
         var player = await playerForUpdateLockService.LockPlayerAsync(dbContext, playerId.Value);
-        if (dayNo != player.LoginBonusClaimedDay + 1 || dayNo > player.LoginDayCount)
+        if (dayNo != NextPendingDay(player.LoginBonusClaimedDay, player.LoginDayCount))
         {
             throw new DomainException(NothingToClaimMessage);
         }
@@ -88,8 +88,17 @@ public sealed class LoginBonusService(
         cache.Remove(PlayerKey(playerId.Value));
         cache.Remove(AllPlayersKey);
 
-        int? nextPendingDay = player.LoginBonusClaimedDay < player.LoginDayCount ? player.LoginBonusClaimedDay + 1 : null;
+        var nextPendingDay = NextPendingDay(player.LoginBonusClaimedDay, player.LoginDayCount);
         return new LoginBonusClaimResult(dayNo, granted, nextPendingDay, player.Gold);
+    }
+
+    // 次に受け取れる日。毎日分（Daily）がなければ、初心者コースの最後の日で終わる
+    private int? NextPendingDay(int claimedDay, int loginDayCount)
+    {
+        var lastDay = loginBonusRewardRepository.DailyDays == 0
+            ? Math.Min(loginDayCount, loginBonusRewardRepository.BeginnerDays)
+            : loginDayCount;
+        return claimedDay < lastDay ? claimedDay + 1 : null;
     }
 
     private static async Task<IReadOnlySet<Job>> LoadMasteredJobsAsync(AppDbContext dbContext, Guid playerId)

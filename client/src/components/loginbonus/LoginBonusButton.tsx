@@ -18,13 +18,12 @@ import { claimLoginBonus, getLoginBonusStatus } from '@/api/loginBonus'
 import { useAuth } from '@/contexts/useAuth'
 import { useNotify } from '@/contexts/useNotify'
 import { loginBonusSWRKey } from '@/lib/loginBonus'
-import { formatReward, formatRewardAmount } from '@/lib/rewardText'
+import { formatReward } from '@/lib/rewardText'
 import RewardIcon from '@/components/loginbonus/RewardIcon'
-import type { LoginBonusReward, LoginBonusStatusResponse } from '@/schema/loginBonus'
 import { font, palette, withAlpha } from '@/theme/tokens'
 import { resolvePublicAssetPath } from '@/lib/assets'
 import locale from '../../../locale/login-bonus/LoginBonus.json'
-import tutorialLocale from '../../../locale/tutorial/Tutorial.json'
+import { getGuidePortraitPlacement, TUTORIAL_GUIDES } from '@/components/common/tutorialGuides'
 
 type LoginBonusButtonProps = {
   // true のとき、受け取り待ちがあればその日の最初に 1 回だけモーダルを開く（ホームでチュートリアルを終えているときに使う）
@@ -35,10 +34,19 @@ type LoginBonusButtonProps = {
 
 const AUTO_OPENED_STORAGE_PREFIX = 'nisekue:loginBonusAutoOpened:'
 
-const VISIBLE_DAY_COUNT = 10
+// 案内役は、チュートリアルのキャラを累計ログイン日数で日替わりにする
+const HOSTS = Object.values(TUTORIAL_GUIDES)
 
-// 案内役のキャラ（チュートリアルの受付嬢）
-const HOST_IMAGE = 'image/job/11_watermage.png'
+function hostFor(loginDayCount: number) {
+  return HOSTS[Math.max(loginDayCount - 1, 0) % HOSTS.length]
+}
+
+// マスを W の形に並べる。横 6 マスの格子で、n 日目を n 列目から 2 列分、奇数日は上の段・偶数日は下の段に置く
+const W_COLUMN_COUNT = 6
+
+function wPlacement(index: number) {
+  return { gridColumn: `${index + 1} / span 2`, gridRow: index % 2 === 0 ? 1 : 2 }
+}
 
 const BAR_DIVIDER_COLOR = withAlpha(palette.brown900, 0.25)
 
@@ -67,27 +75,6 @@ function PendingDot({ top, right }: { top: number; right: number }) {
       }}
     />
   )
-}
-
-type VisibleDay = { dayNo: number; rewards: LoginBonusReward[] }
-
-// 10 日分ずつ並べる。今の累計ログイン日数が入る 10 日を出す。初心者コースのあとは毎日分を繰り返す
-function visibleDays(status: LoginBonusStatusResponse): VisibleDay[] {
-  const beginner = status.schedule.filter((day) => day.course === 'Beginner')
-  const daily = status.schedule.filter((day) => day.course === 'Daily')
-  const firstDay = Math.floor(Math.max(status.loginDayCount - 1, 0) / VISIBLE_DAY_COUNT) * VISIBLE_DAY_COUNT + 1
-  const days: VisibleDay[] = []
-  for (let dayNo = firstDay; dayNo < firstDay + VISIBLE_DAY_COUNT; dayNo++) {
-    const rewards =
-      dayNo <= beginner.length
-        ? beginner[dayNo - 1].rewards
-        : daily.length > 0
-          ? daily[(dayNo - beginner.length - 1) % daily.length].rewards
-          : []
-    days.push({ dayNo, rewards })
-  }
-
-  return days
 }
 
 function readAutoOpened(key: string): boolean {
@@ -163,6 +150,12 @@ export default function LoginBonusButton({ autoOpen = false, variant = 'header' 
       setIsClaiming(false)
     }
   }
+
+  const host = hostFor(data?.loginDayCount ?? 1)
+  const hostPlacement = getGuidePortraitPlacement(host)
+  const isFinished = data !== undefined && pendingDay === null && data.claimedDay >= data.schedule.length
+  const hostMessage =
+    pendingDay !== null ? locale.hostMessagePending : isFinished ? locale.hostMessageFinished : locale.hostMessageDone
 
   const canClaim = pendingDay !== null && !isClaiming && (!choiceReward || selectedItemId !== null)
 
@@ -241,16 +234,14 @@ export default function LoginBonusButton({ autoOpen = false, variant = 'header' 
             {/* 案内役のキャラと吹き出し。PC は左に立ち絵、スマホは上に顔と吹き出しを横に並べる */}
             <Box
               sx={{
-                position: 'relative',
-                flex: { xs: 'none', sm: '0 0 220px' },
+                flex: { xs: 'none', sm: '0 0 240px' },
                 display: 'flex',
                 flexDirection: { xs: 'row', sm: 'column' },
                 alignItems: { xs: 'center', sm: 'stretch' },
-                gap: 1,
+                gap: 1.5,
                 px: { xs: 1.5, sm: 0 },
-                pt: { xs: 1.5, sm: 3 },
+                pt: { xs: 2, sm: 3 },
                 overflow: 'hidden',
-                minHeight: { sm: 360 },
               }}
             >
               <Box
@@ -258,64 +249,106 @@ export default function LoginBonusButton({ autoOpen = false, variant = 'header' 
                   order: { xs: 1, sm: 0 },
                   flex: { xs: 1, sm: 'none' },
                   mx: { sm: 2 },
-                  position: 'relative',
-                  zIndex: 1,
                   bgcolor: palette.white,
                   border: `2px solid ${homePanelColors.divider}`,
                   borderRadius: 3,
-                  px: 1.5,
-                  py: 1,
+                  px: 2,
+                  py: 1.5,
                 }}
               >
-                <Typography sx={{ fontSize: font.xs, color: homePanelColors.band, fontWeight: 900 }}>
-                  {tutorialLocale.guides.receptionist}
-                </Typography>
                 <Typography
-                  sx={{ fontSize: { xs: font.sm, sm: font.md }, color: homePanelColors.text, fontWeight: 700 }}
+                  sx={{
+                    fontSize: { xs: font.md, sm: font.lg },
+                    color: homePanelColors.text,
+                    fontWeight: 700,
+                    lineHeight: 1.6,
+                  }}
                 >
-                  {pendingDay !== null ? locale.hostMessagePending : locale.hostMessageDone}
+                  {hostMessage}
                 </Typography>
               </Box>
+              {/* スマホ：顔のあたりを丸く切り抜く（チュートリアルと同じ位置合わせ） */}
+              <Box
+                sx={{
+                  display: { xs: 'block', sm: 'none' },
+                  position: 'relative',
+                  width: 88,
+                  height: 88,
+                  flexShrink: 0,
+                  borderRadius: '50%',
+                  overflow: 'hidden',
+                  border: `2px solid ${homePanelColors.divider}`,
+                  bgcolor: palette.white,
+                }}
+              >
+                <Box
+                  component="img"
+                  src={resolvePublicAssetPath(host.image)}
+                  alt={host.name}
+                  sx={{
+                    position: 'absolute',
+                    top: 0,
+                    left: `${hostPlacement.left * 100}%`,
+                    width: `${host.zoom * 100}%`,
+                    maxWidth: 'none',
+                    mt: `${hostPlacement.top * 100}%`,
+                  }}
+                />
+              </Box>
+              {/* PC：下に寄せた立ち絵 */}
               <Box
                 component="img"
-                src={resolvePublicAssetPath(HOST_IMAGE)}
-                alt=""
+                src={resolvePublicAssetPath(host.image)}
+                alt={host.name}
                 sx={{
-                  order: { xs: 0, sm: 1 },
-                  display: 'block',
-                  // スマホは顔のあたりだけを丸く切り抜く。PC は下に寄せた立ち絵
-                  width: { xs: 72, sm: '100%' },
-                  height: { xs: 72, sm: 'auto' },
-                  objectFit: { xs: 'cover', sm: 'contain' },
-                  objectPosition: { xs: '52% 12%', sm: 'bottom' },
-                  borderRadius: { xs: '50%', sm: 0 },
-                  border: { xs: `2px solid ${homePanelColors.divider}`, sm: 'none' },
-                  bgcolor: { xs: palette.white, sm: 'transparent' },
-                  mt: { sm: 'auto' },
-                  flexShrink: 0,
+                  display: { xs: 'none', sm: 'block' },
+                  width: '100%',
+                  mt: 'auto',
+                  objectFit: 'contain',
+                  objectPosition: 'bottom',
                 }}
               />
             </Box>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              {data && (
+            {data && (
+              <Box sx={{ flex: 1, minWidth: 0, position: 'relative', px: { xs: 1, sm: 3 }, py: { xs: 2, sm: 3 } }}>
                 <Box
                   sx={{
+                    position: 'relative',
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(5, 1fr)',
-                    gap: { xs: 0.75, sm: 1.5 },
-                    px: { xs: 1.5, sm: 3 },
-                    py: { xs: 2, sm: 3 },
+                    gridTemplateColumns: `repeat(${W_COLUMN_COUNT}, 1fr)`,
+                    columnGap: { xs: 0.5, sm: 1 },
+                    rowGap: { xs: 1.5, sm: 3 },
                   }}
                 >
-                  {visibleDays(data).map((day) => {
-                    const isClaimed = day.dayNo <= data.claimedDay
-                    const isPending = day.dayNo === pendingDay
-                    const iconSize = day.rewards.length > 1 ? (fullScreen ? 28 : 44) : fullScreen ? 40 : 64
+                  {/* マスどうしをつなぐ点線（W の線） */}
+                  <Box
+                    component="svg"
+                    viewBox={`0 0 ${W_COLUMN_COUNT} 2`}
+                    preserveAspectRatio="none"
+                    aria-hidden
+                    sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
+                  >
+                    <polyline
+                      points={data.schedule.map((_, index) => `${index + 1},${index % 2 === 0 ? 0.5 : 1.5}`).join(' ')}
+                      fill="none"
+                      stroke={homePanelColors.divider}
+                      strokeWidth={4}
+                      strokeDasharray="2 8"
+                      strokeLinecap="round"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </Box>
+                  {data.schedule.map((day, index) => {
+                    const dayNo = index + 1
+                    const isClaimed = dayNo <= data.claimedDay
+                    const isPending = dayNo === pendingDay
                     return (
                       <Box
-                        key={day.dayNo}
+                        key={dayNo}
                         sx={{
+                          ...wPlacement(index),
                           position: 'relative',
+                          zIndex: 1,
                           border: `3px solid ${isPending ? palette.yellow : homePanelColors.divider}`,
                           boxShadow: isPending ? `0 0 0 2px ${palette.gold700}` : 'none',
                           borderRadius: 2,
@@ -330,34 +363,31 @@ export default function LoginBonusButton({ autoOpen = false, variant = 'header' 
                           sx={{
                             bgcolor: isPending ? palette.gold700 : homePanelColors.bandSelected,
                             color: palette.white,
-                            fontSize: { xs: font.xs, sm: font.md },
+                            fontSize: { xs: font.sm, sm: font.lg },
                             fontWeight: 900,
                             textAlign: 'center',
                             py: 0.5,
                           }}
                         >
-                          {day.dayNo}
+                          {dayNo}
                           {locale.dayUnit}
                         </Typography>
-                        <Stack
-                          direction="row"
-                          justifyContent="center"
-                          alignItems="flex-end"
-                          spacing={0.5}
-                          sx={{ flex: 1, px: 0.5, py: { xs: 1, sm: 1.5 } }}
-                        >
-                          {day.rewards.map((reward, index) => (
-                            <Stack key={index} alignItems="center" spacing={0.5} sx={{ minWidth: 0 }}>
-                              <RewardIcon reward={reward} size={iconSize} />
+                        <Stack spacing={1} justifyContent="center" sx={{ flex: 1, px: 0.75, py: { xs: 1, sm: 1.5 } }}>
+                          {day.rewards.map((reward, rewardIndex) => (
+                            <Stack key={rewardIndex} alignItems="center" spacing={0.5} sx={{ minWidth: 0 }}>
+                              <RewardIcon reward={reward} size={fullScreen ? 40 : 56} />
                               <Typography
                                 sx={{
-                                  fontSize: { xs: font.xxs, sm: font.sm },
+                                  fontSize: { xs: font.xs, sm: font.md },
                                   color: homePanelColors.text,
                                   fontWeight: 900,
-                                  whiteSpace: 'nowrap',
+                                  lineHeight: 1.3,
+                                  textAlign: 'center',
+                                  wordBreak: 'keep-all',
+                                  overflowWrap: 'anywhere',
                                 }}
                               >
-                                {formatRewardAmount(reward)}
+                                {formatReward(reward)}
                               </Typography>
                             </Stack>
                           ))}
@@ -374,7 +404,7 @@ export default function LoginBonusButton({ autoOpen = false, variant = 'header' 
                             }}
                           >
                             <Typography
-                              sx={{ fontSize: { xs: font.xxs, sm: font.sm }, color: palette.white, fontWeight: 900 }}
+                              sx={{ fontSize: { xs: font.sm, sm: font.lg }, color: palette.white, fontWeight: 900 }}
                             >
                               {locale.claimed}
                             </Typography>
@@ -384,8 +414,8 @@ export default function LoginBonusButton({ autoOpen = false, variant = 'header' 
                     )
                   })}
                 </Box>
-              )}
-            </Box>
+              </Box>
+            )}
           </Stack>
 
           <Box sx={{ borderTop: `2px dotted ${homePanelColors.divider}`, px: 3, py: 2.5, mt: 'auto' }}>
@@ -395,7 +425,7 @@ export default function LoginBonusButton({ autoOpen = false, variant = 'header' 
               </Typography>
             ) : pendingDay === null ? (
               <Typography sx={{ fontSize: font.md, color: homePanelColors.label, textAlign: 'center' }}>
-                {locale.noPending}
+                {isFinished ? locale.finished : locale.noPending}
               </Typography>
             ) : (
               <Stack spacing={1.5}>
