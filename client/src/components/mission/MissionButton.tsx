@@ -17,11 +17,13 @@ import {
 import { claimMission, getMissions } from '@/api/mission'
 import { homePanelColors, panelOutlinedButtonSx, panelPrimaryButtonSx } from '@/constants/styles'
 import ChangeJobItemChoiceList from '@/components/loginbonus/ChangeJobItemChoiceList'
+import HomeNavIconButton from '@/components/common/HomeNavIconButton'
 import { useAuth } from '@/contexts/useAuth'
 import { useNotify } from '@/contexts/useNotify'
 import { formatReward } from '@/lib/rewardText'
 import type { Mission } from '@/schema/mission'
 import { font, palette, withAlpha } from '@/theme/tokens'
+import homeLocale from '../../../locale/home/Home.json'
 import locale from '../../../locale/mission/Mission.json'
 
 type MissionButtonProps = {
@@ -187,7 +189,22 @@ export default function MissionButton({ variant = 'header' }: MissionButtonProps
         }}
       >
         <DialogContent sx={{ p: 0, display: 'flex', flexDirection: 'column' }}>
-          <Box sx={{ bgcolor: homePanelColors.band, color: palette.white, px: 3, py: 1.5, textAlign: 'center' }}>
+          <Box
+            sx={{
+              position: 'relative',
+              bgcolor: homePanelColors.band,
+              color: palette.white,
+              px: 3,
+              py: 1.5,
+              textAlign: 'center',
+            }}
+          >
+            {/* スマホは全画面で開くので、ほかの画面と同じくホームへ戻るボタンを左上に置く（押すと閉じる） */}
+            {fullScreen && (
+              <Box sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}>
+                <HomeNavIconButton ariaLabel={homeLocale.backToHome} onClick={() => setIsOpen(false)} />
+              </Box>
+            )}
             <Typography fontWeight={900} sx={{ fontSize: { xs: font.xl, sm: font.xxl } }}>
               {locale.title}
             </Typography>
