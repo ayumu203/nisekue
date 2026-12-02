@@ -43,13 +43,20 @@ export default function ChangeJobItemChoiceList({ choices, selectedItemId, onSel
               overflow: 'hidden',
             }}
           >
-            <Box sx={{ height: { xs: 72, sm: 96 }, bgcolor: homePanelColors.ground, overflow: 'hidden' }}>
+            {/* 上半身の絵は顔が上から 25〜55% あたりにあるので、4:3 で上下を少しだけ切って顔が入るようにする */}
+            <Box sx={{ aspectRatio: '4 / 3', bgcolor: homePanelColors.ground, overflow: 'hidden' }}>
               {jobImage && (
                 <Box
                   component="img"
                   src={jobImage}
                   alt=""
-                  sx={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top' }}
+                  sx={{
+                    display: 'block',
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    objectPosition: '50% 40%',
+                  }}
                 />
               )}
             </Box>
@@ -70,7 +77,6 @@ export default function ChangeJobItemChoiceList({ choices, selectedItemId, onSel
                     color: choice.isReady ? homePanelColors.bandSelected : palette.red700,
                   }}
                 >
-                  {locale.requiredPrefix}
                   {required}
                   {locale.requiredSuffix}
                 </Typography>

@@ -19,8 +19,7 @@
   "loadError": "ログインボーナスの取得に失敗しました",
   "loading": "読み込み中",
   "finished": "ログインボーナスはすべて受け取り済み",
-  "requiredPrefix": "前提：",
-  "requiredSuffix": " マスター",
+  "requiredSuffix": " マスター必須",
   "hosts": {
     "receptionist": {
       "pending": "今日のログインボーナスです！",
