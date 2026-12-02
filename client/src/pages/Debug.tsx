@@ -12,6 +12,7 @@ import DebugStatusSection from '@/components/debug/DebugStatusSection'
 import DebugTutorialSection from '@/components/debug/DebugTutorialSection'
 import DebugTemplateSection from '@/components/debug/DebugTemplateSection'
 import DebugWaitSection from '@/components/debug/DebugWaitSection'
+import DebugLoginBonusSection from '@/components/debug/DebugLoginBonusSection'
 import { gameTabSx, gameTabsSx, outerPagePaperSx } from '@/constants/styles'
 import { useAuth } from '@/contexts/useAuth'
 import { useDebugPlayer } from '@/hooks/useDebugPlayer'
@@ -84,6 +85,7 @@ function DebugContent() {
         {tab === 'others' && (
           <>
             <DebugWaitSection accessToken={accessToken} />
+            {userId && <DebugLoginBonusSection accessToken={accessToken} userId={userId} />}
             {userId && <DebugTutorialSection userId={userId} />}
           </>
         )}

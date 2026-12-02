@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
+import { useSWRConfig } from 'swr'
 import { recordDailyLogin } from '@/api/player'
 import { useAuth } from '@/contexts/useAuth'
+import { loginBonusSWRKey } from '@/lib/loginBonus'
 
 // タブに戻ったときに呼び直す最短の間隔。日付が変わったかどうかはサーバーが判定する
 const REVISIT_INTERVAL_MS = 30 * 60 * 1000
@@ -12,9 +14,11 @@ const REVISIT_INTERVAL_MS = 30 * 60 * 1000
 export function useDailyLogin(enabled: boolean) {
   const { session } = useAuth()
   const accessToken = session?.access_token ?? null
+  const userId = session?.user.id ?? null
+  const { mutate } = useSWRConfig()
 
   useEffect(() => {
-    if (!enabled || !accessToken) {
+    if (!enabled || !accessToken || !userId) {
       return
     }
 
@@ -23,7 +27,10 @@ export function useDailyLogin(enabled: boolean) {
     const record = () => {
       lastRecordedAt = Date.now()
       // 記録に失敗してもゲームは続けられるので、エラーは表示しない
-      recordDailyLogin(accessToken).catch(() => undefined)
+      recordDailyLogin(accessToken)
+        // 日付が変わって最初の記録のあとは、ログインボーナスの受け取り待ちを読み直す
+        .then((result) => (result.isFirstLoginToday ? mutate(loginBonusSWRKey(userId)) : undefined))
+        .catch(() => undefined)
     }
 
     const handleVisibilityChange = () => {
@@ -37,5 +44,5 @@ export function useDailyLogin(enabled: boolean) {
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
-  }, [enabled, accessToken])
+  }, [enabled, accessToken, userId, mutate])
 }

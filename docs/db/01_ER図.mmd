@@ -29,6 +29,11 @@ erDiagram
         date first_login_date "NULL, 最初にゲームを開いた日（ゲーム内の日付）。導入前のプレイヤーは導入後に最初に開いた日"
         date current_login_date "NULL, 最後にゲームを開いた日（ゲーム内の日付）"
         int login_day_count "NOT NULL, DEFAULT 0, 累計のログイン日数"
+        int login_bonus_claimed_day "NOT NULL, DEFAULT 0, ログインボーナスを受け取った最後の日数。login_day_count より小さければ受け取り待ち"
+        bigint mission_achieved_flags "NOT NULL, DEFAULT 0, 達成したミッションのビット（ビット番号は missions.csv の bit_no）"
+        bigint mission_claimed_flags "NOT NULL, DEFAULT 0, 報酬を受け取ったミッションのビット"
+        int mission_step_flags "NOT NULL, DEFAULT 0, ミッション用の行動の記録（1: 技の入れ替え、2: マーケットへの出品、4: アンケートの回答）"
+        int quest_challenge_count "NOT NULL, DEFAULT 0, クエストに挑戦した回数（開始時に +1）"
         varchar(20) role "NULL, admin のときデバッグ機能を利用可。Supabase から手動で設定し、API からは変更しない"
     }
     CHAT_ROOMS {

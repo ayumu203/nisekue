@@ -168,3 +168,9 @@ export type DebugRebirthResponse = z.infer<typeof debugRebirthResponseSchema>
 export const debugCompleteTreasureMapResponseSchema = z.object({
   endsAt: z.string().datetime({ offset: true }),
 })
+
+export const debugAdvanceLoginDayResponseSchema = z.object({
+  loginDayCount: z.number().int().nonnegative(),
+})
+
+export type DebugAdvanceLoginDayResponse = z.infer<typeof debugAdvanceLoginDayResponseSchema>

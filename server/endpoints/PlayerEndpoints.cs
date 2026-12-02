@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using server.application.chat;
 using server.application.player;
+using server.domain.mission;
 using server.domain.move;
 using server.domain.player;
 using server.infrastructure;
@@ -463,7 +464,8 @@ internal static class PlayerEndpoints
         app.MapPut("/player/move-set", async (
             ClaimsPrincipal user,
             UpdatePlayerMoveSetRequest request,
-            PlayerMoveSetService playerMoveSetService) =>
+            PlayerMoveSetService playerMoveSetService,
+            IMissionEventRecorder missionEventRecorder) =>
         {
             var playerId = EndpointHelpers.TryGetPlayerId(user);
             if (playerId is null)
@@ -474,6 +476,7 @@ internal static class PlayerEndpoints
             try
             {
                 await playerMoveSetService.UpdateAsync(playerId.Value, request.MoveIds);
+                await missionEventRecorder.RecordStepAsync(playerId.Value, MissionStepFlags.MoveSetChanged);
                 return Results.Ok(new
                 {
                     message = "スキル順を更新しました。"

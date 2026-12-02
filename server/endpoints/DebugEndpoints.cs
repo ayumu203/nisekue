@@ -49,6 +49,8 @@ internal static class DebugEndpoints
         group.MapPost("/player/rebirth", Rebirth);
         group.MapPost("/player/cooldowns/reset", ResetCooldowns);
         group.MapPost("/treasure-map/complete", CompleteTreasureMap);
+        group.MapPost("/player/login-day/advance", AdvanceLoginDay);
+        group.MapPost("/player/login-bonus/reset", ResetLoginBonus);
     }
 
     private static async Task<IResult> GrantGold(
@@ -66,6 +68,22 @@ internal static class DebugEndpoints
         var playerId = EndpointHelpers.TryGetPlayerId(user)!.Value;
         var player = await playerRebirthService.RebirthAsync(playerId, ignoreRequirements: true);
         return Results.Ok(new { rebirthCount = player.RebirthCount, level = player.Level });
+    }
+
+    private static async Task<IResult> AdvanceLoginDay(ClaimsPrincipal user, DebugLoginService debugLoginService)
+    {
+        var playerId = EndpointHelpers.TryGetPlayerId(user)!.Value;
+        var result = await debugLoginService.AdvanceLoginDayAsync(playerId, DateTimeOffset.UtcNow);
+        return result is null
+            ? Results.NotFound(new { message = "プレイヤーが見つかりません。" })
+            : Results.Ok(new { loginDayCount = result.LoginDayCount });
+    }
+
+    private static async Task<IResult> ResetLoginBonus(ClaimsPrincipal user, DebugLoginService debugLoginService)
+    {
+        var playerId = EndpointHelpers.TryGetPlayerId(user)!.Value;
+        await debugLoginService.ResetLoginBonusAsync(playerId);
+        return Results.NoContent();
     }
 
     private static async Task<IResult> ResetCooldowns(ClaimsPrincipal user, DebugWaitService debugWaitService)
