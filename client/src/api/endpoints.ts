@@ -42,6 +42,7 @@ import {
   sendPlayerGiftRequestSchema,
   sendPlayerGiftResponseSchema,
   rebirthPlayerResponseSchema,
+  dailyLoginResponseSchema,
   rebirthStatusHistoryResponseSchema,
   resetPlayerDataResponseSchema,
   unlockJobRoadmapRequestSchema,
@@ -319,6 +320,11 @@ export const endpoints = {
     },
     presenceHub: {
       path: '/player-hubs/presence',
+    },
+    dailyLogin: {
+      path: '/player/daily-login',
+      method: 'POST',
+      responseSchema: dailyLoginResponseSchema,
     },
     rebirth: {
       path: '/player/rebirth',

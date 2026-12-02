@@ -673,6 +673,31 @@ internal static class PlayerEndpoints
             });
         }).RequireAuthorization();
 
+        app.MapPost("/player/daily-login", async (
+            ClaimsPrincipal user,
+            PlayerDailyLoginService playerDailyLoginService) =>
+        {
+            var playerId = EndpointHelpers.TryGetPlayerId(user);
+            if (playerId is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var result = await playerDailyLoginService.RecordAsync(playerId.Value, DateTimeOffset.UtcNow);
+            if (result is null)
+            {
+                return Results.NotFound(new { message = "プレイヤーが見つかりません。" });
+            }
+
+            return Results.Ok(new
+            {
+                loginDate = result.LoginDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                isFirstLoginToday = result.IsFirstLoginToday,
+                loginDayCount = result.LoginDayCount,
+                firstLoginDate = result.FirstLoginDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            });
+        }).RequireAuthorization();
+
         app.MapPost("/player/rebirth", async (
             ClaimsPrincipal user,
             PlayerRebirthService playerRebirthService,

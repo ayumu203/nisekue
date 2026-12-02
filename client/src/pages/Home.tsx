@@ -54,6 +54,7 @@ import {
 import SpotlightTutorial from '@/components/common/SpotlightTutorial'
 import tutorialLocale from '../../locale/tutorial/Tutorial.json'
 import { font, palette } from '@/theme/tokens'
+import { useDailyLogin } from '@/hooks/useDailyLogin'
 
 // アンケートを案内するレベル
 const SURVEY_GUIDE_LEVEL = 10
@@ -114,6 +115,7 @@ function Home() {
       return getPlayer(session.access_token)
     }
   })
+  useDailyLogin(!!player)
   const showRebirthTutorial =
     !isRebirthTutorialDismissed &&
     !!userId &&

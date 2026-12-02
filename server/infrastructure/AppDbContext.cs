@@ -150,6 +150,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .IsRequired();
         player.Property(x => x.LastActiveAt)
             .HasColumnName("last_active_at");
+        player.Property(x => x.FirstLoginDate)
+            .HasColumnName("first_login_date");
+        player.Property(x => x.CurrentLoginDate)
+            .HasColumnName("current_login_date");
+        player.Property(x => x.LoginDayCount)
+            .HasColumnName("login_day_count")
+            .HasDefaultValue(0)
+            .IsRequired();
         player.Property(x => x.Role)
             .HasColumnName("role")
             .HasMaxLength(PlayerConstants.RoleMaxLength);

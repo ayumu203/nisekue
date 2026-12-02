@@ -21,6 +21,7 @@ import type {
   SendPlayerGiftRequest,
   SendPlayerGiftResponse,
   RebirthPlayerResponse,
+  DailyLoginResponse,
   RebirthStatusHistoryResponse,
   ResetPlayerDataResponse,
   UnlockJobRoadmapRequest,
@@ -279,6 +280,25 @@ export async function sendPlayerGift(
   }
 
   return endpoints.player.sendGift.responseSchema.parse(json)
+}
+
+export async function recordDailyLogin(accessToken: string): Promise<DailyLoginResponse> {
+  const apiBaseUrl = resolveApiBaseUrl()
+
+  const response = await fetchSafely(`${apiBaseUrl}${endpoints.player.dailyLogin.path}`, {
+    method: endpoints.player.dailyLogin.method,
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  })
+
+  const json: unknown = await response.json().catch(() => null)
+
+  if (!response.ok) {
+    throw new Error(extractErrorMessage(json, 'ログイン日の記録に失敗しました'))
+  }
+
+  return endpoints.player.dailyLogin.responseSchema.parse(json)
 }
 
 export async function rebirthPlayer(accessToken: string): Promise<RebirthPlayerResponse> {
