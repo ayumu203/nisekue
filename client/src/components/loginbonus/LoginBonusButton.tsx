@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import useSWR, { useSWRConfig } from 'swr'
-import { Box, Button, Dialog, DialogContent, Stack, Typography } from '@mui/material'
+import { Box, Button, Dialog, DialogContent, Stack, Typography, useMediaQuery, useTheme } from '@mui/material'
+import { homePanelColors, panelOutlinedButtonSx, panelPrimaryButtonSx } from '@/constants/styles'
 import { claimLoginBonus, getLoginBonusStatus } from '@/api/loginBonus'
 import { useAuth } from '@/contexts/useAuth'
 import { useNotify } from '@/contexts/useNotify'
@@ -64,6 +65,8 @@ export default function LoginBonusButton({ autoOpen = false }: LoginBonusButtonP
   const userId = session?.user.id ?? null
   const accessToken = session?.access_token ?? null
   const [isOpen, setIsOpen] = useState(false)
+  const theme = useTheme()
+  const fullScreen = useMediaQuery(theme.breakpoints.down('sm'))
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null)
   const [isClaiming, setIsClaiming] = useState(false)
   const [autoOpenedKey, setAutoOpenedKey] = useState<string | null>(null)
@@ -161,24 +164,25 @@ export default function LoginBonusButton({ autoOpen = false }: LoginBonusButtonP
       <Dialog
         open={isOpen}
         onClose={() => setIsOpen(false)}
-        maxWidth="xs"
+        maxWidth="md"
         fullWidth
+        fullScreen={fullScreen}
         PaperProps={{
           sx: {
-            bgcolor: palette.black,
-            border: `3px solid ${palette.white}`,
-            borderRadius: 0,
-            boxShadow: `4px 4px 0 ${palette.gray600}, inset 0 0 0 1px ${palette.brown900}`,
+            bgcolor: homePanelColors.ground,
+            border: `4px solid ${homePanelColors.topBand}`,
+            borderRadius: fullScreen ? 0 : 4,
+            overflow: 'hidden',
           },
         }}
       >
-        <DialogContent sx={{ p: 0 }}>
-          <Box sx={{ px: 3, pt: 2.5, pb: 2, borderBottom: `1px solid ${palette.brown900}`, textAlign: 'center' }}>
-            <Typography fontWeight={900} color={palette.white} sx={{ fontSize: font.lg }}>
+        <DialogContent sx={{ p: 0, display: 'flex', flexDirection: 'column' }}>
+          <Box sx={{ bgcolor: homePanelColors.band, color: palette.white, px: 3, py: 1.5, textAlign: 'center' }}>
+            <Typography fontWeight={900} sx={{ fontSize: { xs: font.xl, sm: font.xxl } }}>
               {locale.title}
             </Typography>
             {data && (
-              <Typography sx={{ fontSize: font.xs, color: palette.gray300, mt: 0.5 }}>
+              <Typography sx={{ fontSize: font.sm, color: withAlpha(palette.white, 0.9), mt: 0.25 }}>
                 {locale.loginDayCount}：{data.loginDayCount}
               </Typography>
             )}
@@ -189,34 +193,38 @@ export default function LoginBonusButton({ autoOpen = false }: LoginBonusButtonP
               sx={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(5, 1fr)',
-                gap: 0.75,
-                px: 1.5,
-                py: 1.5,
+                gap: { xs: 0.75, sm: 1.5 },
+                px: { xs: 1.5, sm: 3 },
+                py: { xs: 2, sm: 3 },
               }}
             >
               {visibleDays(data).map((day) => {
                 const isClaimed = day.dayNo <= data.claimedDay
                 const isPending = day.dayNo === pendingDay
+                const iconSize = day.rewards.length > 1 ? (fullScreen ? 28 : 44) : fullScreen ? 40 : 64
                 return (
                   <Box
                     key={day.dayNo}
                     sx={{
                       position: 'relative',
-                      border: `2px solid ${isPending ? palette.yellow : palette.blue300}`,
-                      bgcolor: palette.sky,
+                      border: `3px solid ${isPending ? palette.yellow : homePanelColors.divider}`,
+                      boxShadow: isPending ? `0 0 0 2px ${palette.gold700}` : 'none',
+                      borderRadius: 2,
+                      bgcolor: palette.white,
                       display: 'flex',
                       flexDirection: 'column',
                       minWidth: 0,
+                      overflow: 'hidden',
                     }}
                   >
                     <Typography
                       sx={{
-                        bgcolor: palette.blue700,
+                        bgcolor: isPending ? palette.gold700 : homePanelColors.bandSelected,
                         color: palette.white,
-                        fontSize: font.xxs,
+                        fontSize: { xs: font.xs, sm: font.md },
                         fontWeight: 900,
                         textAlign: 'center',
-                        py: 0.25,
+                        py: 0.5,
                       }}
                     >
                       {day.dayNo}
@@ -226,14 +234,19 @@ export default function LoginBonusButton({ autoOpen = false }: LoginBonusButtonP
                       direction="row"
                       justifyContent="center"
                       alignItems="flex-end"
-                      spacing={0.25}
-                      sx={{ flex: 1, px: 0.25, py: 0.75 }}
+                      spacing={0.5}
+                      sx={{ flex: 1, px: 0.5, py: { xs: 1, sm: 1.5 } }}
                     >
                       {day.rewards.map((reward, index) => (
-                        <Stack key={index} alignItems="center" sx={{ minWidth: 0 }}>
-                          <RewardIcon reward={reward} size={day.rewards.length > 1 ? 24 : 36} />
+                        <Stack key={index} alignItems="center" spacing={0.5} sx={{ minWidth: 0 }}>
+                          <RewardIcon reward={reward} size={iconSize} />
                           <Typography
-                            sx={{ fontSize: font.xxs, color: palette.blue900, fontWeight: 900, whiteSpace: 'nowrap' }}
+                            sx={{
+                              fontSize: { xs: font.xxs, sm: font.sm },
+                              color: homePanelColors.text,
+                              fontWeight: 900,
+                              whiteSpace: 'nowrap',
+                            }}
                           >
                             {formatRewardAmount(reward)}
                           </Typography>
@@ -245,13 +258,15 @@ export default function LoginBonusButton({ autoOpen = false }: LoginBonusButtonP
                         sx={{
                           position: 'absolute',
                           inset: 0,
-                          bgcolor: withAlpha(palette.black, 0.75),
+                          bgcolor: withAlpha(palette.brown900, 0.75),
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
                         }}
                       >
-                        <Typography sx={{ fontSize: font.xxs, color: palette.white, fontWeight: 900 }}>
+                        <Typography
+                          sx={{ fontSize: { xs: font.xxs, sm: font.sm }, color: palette.white, fontWeight: 900 }}
+                        >
                           {locale.claimed}
                         </Typography>
                       </Box>
@@ -262,27 +277,29 @@ export default function LoginBonusButton({ autoOpen = false }: LoginBonusButtonP
             </Box>
           )}
 
-          <Box sx={{ borderTop: `1px solid ${palette.brown900}`, px: 3, py: 2 }}>
+          <Box sx={{ borderTop: `2px dotted ${homePanelColors.divider}`, px: 3, py: 2.5, mt: 'auto' }}>
             {!data ? (
-              <Typography sx={{ fontSize: font.sm, color: palette.gray300, textAlign: 'center' }}>
+              <Typography sx={{ fontSize: font.md, color: homePanelColors.label, textAlign: 'center' }}>
                 {isLoading ? locale.loading : error instanceof Error ? error.message : locale.loadError}
               </Typography>
             ) : pendingDay === null ? (
-              <Typography sx={{ fontSize: font.sm, color: palette.gray300, textAlign: 'center' }}>
+              <Typography sx={{ fontSize: font.md, color: homePanelColors.label, textAlign: 'center' }}>
                 {locale.noPending}
               </Typography>
             ) : (
               <Stack spacing={1.5}>
-                <Typography sx={{ fontSize: font.sm, color: palette.white, fontWeight: 900, textAlign: 'center' }}>
+                <Typography
+                  sx={{ fontSize: font.lg, color: homePanelColors.text, fontWeight: 900, textAlign: 'center' }}
+                >
                   {locale.pendingTitle}：{pendingDay}
                   {locale.dayUnit}
                 </Typography>
                 {choiceReward && (
                   <Box>
-                    <Typography sx={{ fontSize: font.xs, color: palette.gray300, mb: 0.75 }}>
+                    <Typography sx={{ fontSize: font.sm, color: homePanelColors.label, mb: 0.75, textAlign: 'center' }}>
                       {locale.choiceLabel}
                     </Typography>
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, justifyContent: 'center' }}>
                       {choiceReward.choices.map((choice) => {
                         const isSelected = selectedItemId === choice.itemId
                         return (
@@ -290,19 +307,10 @@ export default function LoginBonusButton({ autoOpen = false }: LoginBonusButtonP
                             key={choice.itemId}
                             onClick={() => setSelectedItemId(choice.itemId)}
                             aria-pressed={isSelected}
-                            sx={{
-                              '&&': {
-                                border: `2px solid ${isSelected ? palette.yellow : palette.gray600}`,
-                                borderRadius: 0,
-                                color: isSelected ? palette.black : palette.white,
-                                bgcolor: isSelected ? palette.yellow : palette.black,
-                                fontSize: font.xs,
-                                fontWeight: 700,
-                                px: 1,
-                                py: 0.5,
-                                minWidth: 0,
-                              },
-                            }}
+                            sx={[
+                              isSelected ? panelPrimaryButtonSx : panelOutlinedButtonSx,
+                              { '&&': { borderRadius: 999, fontSize: font.sm, px: 1.5, py: 0.5, minWidth: 0 } },
+                            ]}
                           >
                             {choice.name}
                           </Button>
@@ -313,21 +321,10 @@ export default function LoginBonusButton({ autoOpen = false }: LoginBonusButtonP
                 )}
               </Stack>
             )}
-            <Stack direction="row" spacing={2} justifyContent="center" sx={{ mt: 2 }}>
+            <Stack direction="row" spacing={2} justifyContent="center" sx={{ mt: 2.5 }}>
               <Button
                 onClick={() => setIsOpen(false)}
-                sx={{
-                  '&&': {
-                    minWidth: 80,
-                    border: `2px solid ${palette.gray600}`,
-                    borderRadius: 0,
-                    color: palette.gray300,
-                    bgcolor: palette.black,
-                    fontWeight: 900,
-                    fontSize: font.sm,
-                    py: 0.75,
-                  },
-                }}
+                sx={[panelOutlinedButtonSx, { '&&': { minWidth: 120, borderRadius: 999, fontSize: font.md } }]}
               >
                 {locale.close}
               </Button>
@@ -335,23 +332,7 @@ export default function LoginBonusButton({ autoOpen = false }: LoginBonusButtonP
                 <Button
                   onClick={() => void handleClaim()}
                   disabled={!canClaim}
-                  sx={{
-                    '&&': {
-                      minWidth: 80,
-                      border: `2px solid ${palette.white}`,
-                      borderRadius: 0,
-                      color: palette.black,
-                      bgcolor: palette.white,
-                      fontWeight: 900,
-                      fontSize: font.sm,
-                      py: 0.75,
-                    },
-                    '&&.Mui-disabled': {
-                      color: palette.gray600,
-                      bgcolor: palette.gray300,
-                      borderColor: palette.gray600,
-                    },
-                  }}
+                  sx={[panelPrimaryButtonSx, { '&&': { minWidth: 120, borderRadius: 999, fontSize: font.md } }]}
                 >
                   {isClaiming ? locale.claiming : locale.claim}
                 </Button>
