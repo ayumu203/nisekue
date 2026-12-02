@@ -5,6 +5,7 @@ import { GearIcon, SignOutIcon } from '@/components/home/StatusIcons'
 import { topNavigationIconButtonSx } from '@/constants/styles'
 import { useSignOut } from '@/hooks/useSignOut'
 import LoginBonusButton from '@/components/loginbonus/LoginBonusButton'
+import MissionButton from '@/components/mission/MissionButton'
 import homeLocale from '../../../locale/home/Home.json'
 import { font, palette, withAlpha } from '@/theme/tokens'
 
@@ -226,6 +227,7 @@ export default function HomeHeaderMenu({
         </Box>
         {/* ホームなどのメニューと同じく、バーの高さいっぱいに置く */}
         <LoginBonusButton autoOpen={loginBonusAutoOpen} />
+        <MissionButton />
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2 }}>
           <IconButton
             id={gearIconId}

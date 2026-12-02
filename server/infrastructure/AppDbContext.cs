@@ -162,6 +162,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .HasColumnName("login_bonus_claimed_day")
             .HasDefaultValue(0)
             .IsRequired();
+        player.Property(x => x.MissionAchievedFlags)
+            .HasColumnName("mission_achieved_flags")
+            .HasDefaultValue(0L)
+            .IsRequired();
+        player.Property(x => x.MissionClaimedFlags)
+            .HasColumnName("mission_claimed_flags")
+            .HasDefaultValue(0L)
+            .IsRequired();
+        player.Property(x => x.MissionStepFlags)
+            .HasColumnName("mission_step_flags")
+            .HasDefaultValue(0)
+            .IsRequired();
+        player.Property(x => x.QuestChallengeCount)
+            .HasColumnName("quest_challenge_count")
+            .HasDefaultValue(0)
+            .IsRequired();
         player.Property(x => x.Role)
             .HasColumnName("role")
             .HasMaxLength(PlayerConstants.RoleMaxLength);

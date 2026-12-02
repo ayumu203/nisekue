@@ -39,6 +39,7 @@ import { GearIcon } from '@/components/home/StatusIcons'
 import { ChevronDownIcon, HomeIcon, SwapIcon } from '@/components/home/HomeIcons'
 import HomeHeaderMenu from '@/components/home/HomeHeaderMenu'
 import LoginBonusButton from '@/components/loginbonus/LoginBonusButton'
+import MissionButton from '@/components/mission/MissionButton'
 import HomeMenuList from '@/components/home/HomeMenuList'
 import { buildHomeMenu, getTutorialOpenGroup, type HomeMenuGroupKey } from '@/components/home/homeMenu'
 import { homePanelColors } from '@/constants/styles'
@@ -489,6 +490,7 @@ function Home() {
           action={
             <>
               <LoginBonusButton variant="icon" autoOpen={tutorialStep === 'completed' && !showRebirthTutorial} />
+              <MissionButton variant="icon" />
               <IconButton
                 id={gearIconId}
                 component={Link}
