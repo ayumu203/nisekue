@@ -5,7 +5,9 @@ import { claimLoginBonus, getLoginBonusStatus } from '@/api/loginBonus'
 import { useAuth } from '@/contexts/useAuth'
 import { useNotify } from '@/contexts/useNotify'
 import { loginBonusSWRKey } from '@/lib/loginBonus'
-import { formatReward } from '@/lib/rewardText'
+import { formatReward, formatRewardAmount } from '@/lib/rewardText'
+import RewardIcon from '@/components/loginbonus/RewardIcon'
+import type { LoginBonusReward, LoginBonusStatusResponse } from '@/schema/loginBonus'
 import { font, palette, withAlpha } from '@/theme/tokens'
 import locale from '../../../locale/login-bonus/LoginBonus.json'
 
@@ -15,6 +17,29 @@ type LoginBonusButtonProps = {
 }
 
 const AUTO_OPENED_STORAGE_PREFIX = 'nisekue:loginBonusAutoOpened:'
+
+const VISIBLE_DAY_COUNT = 10
+
+type VisibleDay = { dayNo: number; rewards: LoginBonusReward[] }
+
+// 10 日分ずつ並べる。今の累計ログイン日数が入る 10 日を出す。初心者コースのあとは毎日分を繰り返す
+function visibleDays(status: LoginBonusStatusResponse): VisibleDay[] {
+  const beginner = status.schedule.filter((day) => day.course === 'Beginner')
+  const daily = status.schedule.filter((day) => day.course === 'Daily')
+  const firstDay = Math.floor(Math.max(status.loginDayCount - 1, 0) / VISIBLE_DAY_COUNT) * VISIBLE_DAY_COUNT + 1
+  const days: VisibleDay[] = []
+  for (let dayNo = firstDay; dayNo < firstDay + VISIBLE_DAY_COUNT; dayNo++) {
+    const rewards =
+      dayNo <= beginner.length
+        ? beginner[dayNo - 1].rewards
+        : daily.length > 0
+          ? daily[(dayNo - beginner.length - 1) % daily.length].rewards
+          : []
+    days.push({ dayNo, rewards })
+  }
+
+  return days
+}
 
 function readAutoOpened(key: string): boolean {
   try {
@@ -160,44 +185,81 @@ export default function LoginBonusButton({ autoOpen = false }: LoginBonusButtonP
           </Box>
 
           {data && (
-            <Stack spacing={0.5} sx={{ px: 2, py: 1.5 }}>
-              {data.schedule.map((day) => {
-                const absoluteDay = day.course === 'Beginner' ? day.dayNo : data.beginnerDays + day.dayNo
-                const isDaily = day.course === 'Daily'
-                const isClaimed = !isDaily && absoluteDay <= data.claimedDay
-                const isPending = !isDaily && absoluteDay === pendingDay
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(5, 1fr)',
+                gap: 0.75,
+                px: 1.5,
+                py: 1.5,
+              }}
+            >
+              {visibleDays(data).map((day) => {
+                const isClaimed = day.dayNo <= data.claimedDay
+                const isPending = day.dayNo === pendingDay
                 return (
-                  <Stack
-                    key={`${day.course}-${day.dayNo}`}
-                    direction="row"
-                    spacing={1}
-                    alignItems="center"
+                  <Box
+                    key={day.dayNo}
                     sx={{
-                      px: 1,
-                      py: 0.75,
-                      border: `1px solid ${isPending ? palette.yellow : palette.brown900}`,
-                      bgcolor: isClaimed ? withAlpha(palette.white, 0.1) : 'transparent',
+                      position: 'relative',
+                      border: `2px solid ${isPending ? palette.yellow : palette.blue300}`,
+                      bgcolor: palette.sky,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      minWidth: 0,
                     }}
                   >
                     <Typography
-                      sx={{ fontSize: font.xs, color: palette.gold300, fontWeight: 900, minWidth: 72, flexShrink: 0 }}
+                      sx={{
+                        bgcolor: palette.blue700,
+                        color: palette.white,
+                        fontSize: font.xxs,
+                        fontWeight: 900,
+                        textAlign: 'center',
+                        py: 0.25,
+                      }}
                     >
-                      {isDaily
-                        ? `${data.beginnerDays + 1}${locale.dayUnit}${locale.dailyLabel}`
-                        : `${absoluteDay}${locale.dayUnit}`}
+                      {day.dayNo}
+                      {locale.dayUnit}
                     </Typography>
-                    <Typography sx={{ fontSize: font.xs, color: palette.white, flex: 1 }}>
-                      {day.rewards.map(formatReward).join('、')}
-                    </Typography>
+                    <Stack
+                      direction="row"
+                      justifyContent="center"
+                      alignItems="flex-end"
+                      spacing={0.25}
+                      sx={{ flex: 1, px: 0.25, py: 0.75 }}
+                    >
+                      {day.rewards.map((reward, index) => (
+                        <Stack key={index} alignItems="center" sx={{ minWidth: 0 }}>
+                          <RewardIcon reward={reward} size={day.rewards.length > 1 ? 24 : 36} />
+                          <Typography
+                            sx={{ fontSize: font.xxs, color: palette.blue900, fontWeight: 900, whiteSpace: 'nowrap' }}
+                          >
+                            {formatRewardAmount(reward)}
+                          </Typography>
+                        </Stack>
+                      ))}
+                    </Stack>
                     {isClaimed && (
-                      <Typography sx={{ fontSize: font.xxs, color: palette.gray300, flexShrink: 0 }}>
-                        {locale.claimed}
-                      </Typography>
+                      <Box
+                        sx={{
+                          position: 'absolute',
+                          inset: 0,
+                          bgcolor: withAlpha(palette.black, 0.75),
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Typography sx={{ fontSize: font.xxs, color: palette.white, fontWeight: 900 }}>
+                          {locale.claimed}
+                        </Typography>
+                      </Box>
                     )}
-                  </Stack>
+                  </Box>
                 )
               })}
-            </Stack>
+            </Box>
           )}
 
           <Box sx={{ borderTop: `1px solid ${palette.brown900}`, px: 3, py: 2 }}>

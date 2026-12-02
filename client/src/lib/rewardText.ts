@@ -12,3 +12,8 @@ export function formatReward(reward: LoginBonusReward | GrantedReward): string {
       return `${reward.name} ${locale.quantityPrefix}${reward.quantity}`
   }
 }
+
+/** マスの下に出す量（例：「30,000」「×3」） */
+export function formatRewardAmount(reward: LoginBonusReward | GrantedReward): string {
+  return reward.type === 'Gold' ? reward.goldAmount.toLocaleString() : `${locale.quantityPrefix}${reward.quantity}`
+}
