@@ -186,6 +186,7 @@ export default function LoginBonusButton({ autoOpen = false, variant = 'header' 
               px: 2.5,
               borderRadius: 0,
               borderLeft: `1px solid ${BAR_DIVIDER_COLOR}`,
+              borderRight: `1px solid ${BAR_DIVIDER_COLOR}`,
               color: palette.brown900,
               fontWeight: 700,
               fontSize: font.md,
@@ -210,7 +211,7 @@ export default function LoginBonusButton({ autoOpen = false, variant = 'header' 
       <Dialog
         open={isOpen}
         onClose={() => setIsOpen(false)}
-        maxWidth="md"
+        maxWidth="lg"
         fullWidth
         fullScreen={fullScreen}
         PaperProps={{
@@ -226,18 +227,13 @@ export default function LoginBonusButton({ autoOpen = false, variant = 'header' 
             <Typography fontWeight={900} sx={{ fontSize: { xs: font.xl, sm: font.xxl } }}>
               {locale.title}
             </Typography>
-            {data && (
-              <Typography sx={{ fontSize: font.sm, color: withAlpha(palette.white, 0.9), mt: 0.25 }}>
-                {locale.loginDayCount}：{data.loginDayCount}
-              </Typography>
-            )}
           </Box>
 
           <Stack direction={{ xs: 'column', sm: 'row' }} alignItems="stretch">
             {/* 案内役のキャラと吹き出し。PC は左に立ち絵、スマホは上に顔と吹き出しを横に並べる */}
             <Box
               sx={{
-                flex: { xs: 'none', sm: '0 0 240px' },
+                flex: { xs: 'none', sm: '0 0 320px' },
                 display: 'flex',
                 flexDirection: { xs: 'row', sm: 'column' },
                 alignItems: { xs: 'center', sm: 'stretch' },
@@ -261,7 +257,7 @@ export default function LoginBonusButton({ autoOpen = false, variant = 'header' 
               >
                 <Typography
                   sx={{
-                    fontSize: { xs: font.md, sm: font.lg },
+                    fontSize: font.md,
                     color: homePanelColors.text,
                     fontWeight: 700,
                     lineHeight: 1.6,
