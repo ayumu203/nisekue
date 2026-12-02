@@ -23,7 +23,8 @@ import RewardIcon from '@/components/loginbonus/RewardIcon'
 import { font, palette, withAlpha } from '@/theme/tokens'
 import { resolvePublicAssetPath } from '@/lib/assets'
 import locale from '../../../locale/login-bonus/LoginBonus.json'
-import { getGuidePortraitPlacement, TUTORIAL_GUIDES } from '@/components/common/tutorialGuides'
+import { getGuidePortraitPlacement, TUTORIAL_GUIDES, type TutorialGuideId } from '@/components/common/tutorialGuides'
+import ChangeJobItemChoiceList from '@/components/loginbonus/ChangeJobItemChoiceList'
 
 type LoginBonusButtonProps = {
   // true のとき、受け取り待ちがあればその日の最初に 1 回だけモーダルを開く（ホームでチュートリアルを終えているときに使う）
@@ -35,10 +36,12 @@ type LoginBonusButtonProps = {
 const AUTO_OPENED_STORAGE_PREFIX = 'nisekue:loginBonusAutoOpened:'
 
 // 案内役は、チュートリアルのキャラを累計ログイン日数で日替わりにする
-const HOSTS = Object.values(TUTORIAL_GUIDES)
+const HOST_IDS = Object.keys(TUTORIAL_GUIDES) as TutorialGuideId[]
 
 function hostFor(loginDayCount: number) {
-  return HOSTS[Math.max(loginDayCount - 1, 0) % HOSTS.length]
+  const id = HOST_IDS[Math.max(loginDayCount - 1, 0) % HOST_IDS.length]
+  // セリフはキャラごとに口調を変える（チュートリアルと同じ話し方）
+  return { ...TUTORIAL_GUIDES[id], messages: locale.hosts[id] }
 }
 
 // マスを W の形に並べる。横 6 マスの格子で、n 日目を n 列目から 2 列分、奇数日は上の段・偶数日は下の段に置く
@@ -155,7 +158,7 @@ export default function LoginBonusButton({ autoOpen = false, variant = 'header' 
   const hostPlacement = getGuidePortraitPlacement(host)
   const isFinished = data !== undefined && pendingDay === null && data.claimedDay >= data.schedule.length
   const hostMessage =
-    pendingDay !== null ? locale.hostMessagePending : isFinished ? locale.hostMessageFinished : locale.hostMessageDone
+    pendingDay !== null ? host.messages.pending : isFinished ? host.messages.finished : host.messages.done
 
   const canClaim = pendingDay !== null && !isClaiming && (!choiceReward || selectedItemId !== null)
 
@@ -316,6 +319,8 @@ export default function LoginBonusButton({ autoOpen = false, variant = 'header' 
                     position: 'relative',
                     display: 'grid',
                     gridTemplateColumns: `repeat(${W_COLUMN_COUNT}, 1fr)`,
+                    // 上下の段の高さをそろえ、どのマスも同じ大きさにする
+                    gridTemplateRows: 'repeat(2, 1fr)',
                     columnGap: { xs: 0.5, sm: 1 },
                     rowGap: { xs: 1.5, sm: 3 },
                   }}
@@ -440,24 +445,11 @@ export default function LoginBonusButton({ autoOpen = false, variant = 'header' 
                     <Typography sx={{ fontSize: font.sm, color: homePanelColors.label, mb: 0.75, textAlign: 'center' }}>
                       {locale.choiceLabel}
                     </Typography>
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, justifyContent: 'center' }}>
-                      {choiceReward.choices.map((choice) => {
-                        const isSelected = selectedItemId === choice.itemId
-                        return (
-                          <Button
-                            key={choice.itemId}
-                            onClick={() => setSelectedItemId(choice.itemId)}
-                            aria-pressed={isSelected}
-                            sx={[
-                              isSelected ? panelPrimaryButtonSx : panelOutlinedButtonSx,
-                              { '&&': { borderRadius: 999, fontSize: font.sm, px: 1.5, py: 0.5, minWidth: 0 } },
-                            ]}
-                          >
-                            {choice.name}
-                          </Button>
-                        )
-                      })}
-                    </Box>
+                    <ChangeJobItemChoiceList
+                      choices={choiceReward.choices}
+                      selectedItemId={selectedItemId}
+                      onSelect={setSelectedItemId}
+                    />
                   </Box>
                 )}
               </Stack>

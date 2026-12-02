@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using server.application.loginbonus;
 using server.application.reward;
+using server.domain.player;
 
 namespace server.endpoints;
 
@@ -74,7 +75,15 @@ internal static class LoginBonusEndpoints
         quantity = reward.Quantity,
         goldAmount = reward.GoldAmount,
         jobRank = reward.JobRank,
-        choices = reward.Choices.Select(choice => new { itemId = choice.ItemId, name = choice.Name }),
+        choices = reward.Choices.Select(choice => new
+        {
+            itemId = choice.ItemId,
+            name = choice.Name,
+            jobCode = choice.Job.ToString(),
+            jobName = JobDisplayNames.GetDisplayName(choice.Job),
+            requiredJobs = choice.RequiredMasterJobs.Select(job => new { code = job.ToString(), name = JobDisplayNames.GetDisplayName(job) }),
+            isReady = choice.IsReady,
+        }),
     };
 
     internal static object ToGrantedRewardResponse(GrantedReward reward) => new
