@@ -345,6 +345,7 @@ function Home() {
       <ChatMessages
         messages={globalChatRoom?.messages ?? []}
         currentPlayerId={player?.userId ?? ''}
+        showSystemMessageToggle={false}
         onDeleteMessage={async (chatId) => {
           if (!session?.access_token) {
             throw new Error(locale.sessionInfoMissing)

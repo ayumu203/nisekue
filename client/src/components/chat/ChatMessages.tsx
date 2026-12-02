@@ -13,9 +13,11 @@ type Props = {
   currentPlayerId: string
   // 渡されたときだけ自分の発言に削除ボタンを出す
   onDeleteMessage?: (chatId: number) => Promise<void>
+  // false のときはシステム通知の表示切り替えを出さない（全体チャットにはシステム通知がないため）
+  showSystemMessageToggle?: boolean
 }
 
-function ChatMessages({ messages, currentPlayerId, onDeleteMessage }: Props) {
+function ChatMessages({ messages, currentPlayerId, onDeleteMessage, showSystemMessageToggle = true }: Props) {
   const [showSystemMessages, setShowSystemMessages] = useState(() => getShowSystemMessages(currentPlayerId))
   const [pendingDeleteChatId, setPendingDeleteChatId] = useState<number | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -49,24 +51,29 @@ function ChatMessages({ messages, currentPlayerId, onDeleteMessage }: Props) {
     return <EmptyText>{locale.noMessages}</EmptyText>
   }
 
-  const filteredMessages = showSystemMessages ? messages : messages.filter((message) => message.senderType !== 'System')
+  const filteredMessages =
+    !showSystemMessageToggle || showSystemMessages
+      ? messages
+      : messages.filter((message) => message.senderType !== 'System')
   const reversedMessages = [...filteredMessages].reverse()
 
   return (
     <Stack spacing={1.5}>
-      <FormControlLabel
-        control={
-          <Switch
-            size="small"
-            checked={showSystemMessages}
-            onChange={(event) => {
-              setShowSystemMessages(event.target.checked)
-              saveShowSystemMessages(currentPlayerId, event.target.checked)
-            }}
-          />
-        }
-        label={locale.showSystemMessages}
-      />
+      {showSystemMessageToggle && (
+        <FormControlLabel
+          control={
+            <Switch
+              size="small"
+              checked={showSystemMessages}
+              onChange={(event) => {
+                setShowSystemMessages(event.target.checked)
+                saveShowSystemMessages(currentPlayerId, event.target.checked)
+              }}
+            />
+          }
+          label={locale.showSystemMessages}
+        />
+      )}
       <Typography variant="caption" color="text.secondary">
         {filteredMessages.length}件
       </Typography>
