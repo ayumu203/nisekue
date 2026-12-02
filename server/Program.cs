@@ -147,6 +147,7 @@ builder.Services.AddScoped<DebugPlayerService>();
 builder.Services.AddScoped<DebugInventoryService>();
 builder.Services.AddScoped<DebugTemplateService>();
 builder.Services.AddScoped<DebugWaitService>();
+builder.Services.AddScoped<DebugLoginService>();
 builder.Services.AddScoped<PlayerForUpdateLockService>();
 builder.Services.AddScoped<IPlayerEquipmentRepository, DbPlayerEquipmentRepository>();
 builder.Services.AddScoped<IPlayerItemStackRepository, DbPlayerItemStackRepository>();
