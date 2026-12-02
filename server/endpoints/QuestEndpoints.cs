@@ -352,6 +352,11 @@ internal static class QuestEndpoints
                     settings.DefaultSizePercent,
                     settings.StepDistancePx,
                     settings.HopHeightPx,
+                    settings.ChargeLeadMs,
+                    settings.DivineTintPercent,
+                    settings.OminousTintPercent,
+                    settings.ScreenFlashMs,
+                    settings.ScreenShakePx,
                 },
                 effects = effects.Select(effect => new
                 {
@@ -361,6 +366,9 @@ internal static class QuestEndpoints
                     effect.CasterMotion,
                     effect.TargetMotion,
                     effect.StaggerMs,
+                    ChargeSpriteFileName = effect.ChargeSprite?.FileName,
+                    effect.ScreenEffect,
+                    effect.SizeScalePercent,
                 }).ToArray(),
             });
         });
