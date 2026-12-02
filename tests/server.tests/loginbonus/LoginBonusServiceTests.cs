@@ -26,7 +26,7 @@ public class LoginBonusServiceTests
         status.Should().NotBeNull();
         status!.PendingDay.Should().Be(1);
         status.PendingRewards.Select(x => x.Name).Should().Equal("冒険者の剣", "冒険者の鎧");
-        status.Schedule.Should().HaveCount(6);
+        status.Schedule.Should().HaveCount(5);
     }
 
     [Fact]
@@ -39,6 +39,28 @@ public class LoginBonusServiceTests
 
         status!.PendingDay.Should().BeNull();
         status.PendingRewards.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetStatusAsync_LastBeginnerDayClaimedWithoutDaily_ReturnsNoPendingDay()
+    {
+        var databaseName = NewDatabaseName();
+        var playerId = await SeedPlayerAsync(databaseName, loginDayCount: 8, claimedDay: 5);
+
+        var status = await CreateService(databaseName).GetStatusAsync(playerId);
+
+        status!.PendingDay.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ClaimAsync_DayAfterLastBeginnerDayWithoutDaily_Throws()
+    {
+        var databaseName = NewDatabaseName();
+        var playerId = await SeedPlayerAsync(databaseName, loginDayCount: 8, claimedDay: 5);
+
+        var act = () => CreateService(databaseName).ClaimAsync(playerId, 6, null, Now);
+
+        await act.Should().ThrowAsync<DomainException>();
     }
 
     [Fact]
