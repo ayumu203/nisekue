@@ -4,6 +4,7 @@ import {
   debugChangeJobRequestSchema,
   debugChangeJobResponseSchema,
   debugCompleteTreasureMapResponseSchema,
+  debugAdvanceLoginDayResponseSchema,
   debugEquipmentListResponseSchema,
   debugGrantEquipmentRequestSchema,
   debugGrantEquipmentResponseSchema,
@@ -127,6 +128,12 @@ import {
 } from '@/schema/treasureMap'
 import { getRankingsResponseSchema } from '@/schema/ranking'
 import { getAnnouncementsResponseSchema } from '@/schema/announcement'
+import {
+  claimLoginBonusRequestSchema,
+  claimLoginBonusResponseSchema,
+  loginBonusStatusResponseSchema,
+} from '@/schema/loginBonus'
+import { claimMissionRequestSchema, claimMissionResponseSchema, getMissionsResponseSchema } from '@/schema/mission'
 import { getPetsResponseSchema, trainPetResponseSchema } from '@/schema/pet'
 
 export type {
@@ -744,6 +751,32 @@ export const endpoints = {
       responseSchema: getRankingsResponseSchema,
     },
   },
+  loginBonus: {
+    status: {
+      path: '/player/login-bonus',
+      method: 'GET',
+      responseSchema: loginBonusStatusResponseSchema,
+    },
+    claim: {
+      path: '/player/login-bonus/claim',
+      method: 'POST',
+      requestSchema: claimLoginBonusRequestSchema,
+      responseSchema: claimLoginBonusResponseSchema,
+    },
+  },
+  mission: {
+    list: {
+      path: '/player/missions',
+      method: 'GET',
+      responseSchema: getMissionsResponseSchema,
+    },
+    claim: {
+      path: (missionId: number) => `/player/missions/${missionId}/claim`,
+      method: 'POST',
+      requestSchema: claimMissionRequestSchema,
+      responseSchema: claimMissionResponseSchema,
+    },
+  },
   announcement: {
     list: {
       path: '/announcements',
@@ -843,6 +876,16 @@ export const endpoints = {
     },
     resetCooldowns: {
       path: '/debug/player/cooldowns/reset',
+      method: 'POST',
+      responseSchema: debugNoContentSchema,
+    },
+    advanceLoginDay: {
+      path: '/debug/player/login-day/advance',
+      method: 'POST',
+      responseSchema: debugAdvanceLoginDayResponseSchema,
+    },
+    resetLoginBonus: {
+      path: '/debug/player/login-bonus/reset',
       method: 'POST',
       responseSchema: debugNoContentSchema,
     },

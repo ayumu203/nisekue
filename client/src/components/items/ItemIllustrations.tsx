@@ -192,6 +192,18 @@ export function TreasureMapIllustration(props: SvgIconProps) {
   )
 }
 
+// Gold。重ねた硬貨
+export function GoldIllustration(props: SvgIconProps) {
+  return (
+    <SvgIcon {...props} viewBox="0 0 120 120">
+      <circle cx="48" cy="66" r="30" fill={wood} />
+      <circle cx="68" cy="52" r="32" fill={gold} />
+      <circle cx="68" cy="52" r="20" fill="#e8d17a" />
+      <path d="M64 38h8v28h-8z" fill={gold} />
+    </SvgIcon>
+  )
+}
+
 // マップを解放するアイテム（招待状・道標）
 export function SignpostIllustration(props: SvgIconProps) {
   return (
@@ -284,8 +296,18 @@ function resolveIconKind(item: IconSource): IconKind {
 
 // 品物の絵（枠なし）。マス・札・出品の行で使う
 export function ItemIcon({ item, size }: { item: IconSource; size: number }) {
+  return <IconKindIllustration icon={resolveIconKind(item)} size={size} />
+}
+
+// 名前だけで品物の絵を出す（ログインボーナス・ミッションの報酬など、種類の情報がないとき）
+export function NamedItemIcon({ name, isEquipment, size }: { name: string; isEquipment: boolean; size: number }) {
+  const isWeapon = ['剣', 'つるぎ', '太刀', '槍', 'やり', '杖', '弓'].some((word) => name.includes(word))
+  const icon = isEquipment ? resolveEquipment(isWeapon ? 'Weapon' : 'Armor', name) : resolveItemByName(name)
+  return <IconKindIllustration icon={icon} size={size} />
+}
+
+function IconKindIllustration({ icon, size }: { icon: IconKind; size: number }) {
   const sx = { fontSize: size }
-  const icon = resolveIconKind(item)
   switch (icon.kind) {
     case 'Sword':
       return <WeaponIllustration sx={sx} />
