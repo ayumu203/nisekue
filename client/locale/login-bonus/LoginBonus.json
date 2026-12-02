@@ -17,5 +17,7 @@
   "quantityPrefix": "×",
   "receivedPrefix": "受け取り済み：",
   "loadError": "ログインボーナスの取得に失敗しました",
-  "loading": "読み込み中"
+  "loading": "読み込み中",
+  "hostMessagePending": "今日も来てくれてありがとう！ログインボーナスを受け取ってね。",
+  "hostMessageDone": "今日の分はもう受け取り済みだよ。また明日も来てね！"
 }
