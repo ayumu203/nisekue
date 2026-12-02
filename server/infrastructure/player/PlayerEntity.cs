@@ -46,6 +46,18 @@ public class PlayerEntity
     /// <summary>ログインボーナスを受け取った最後の日数。LoginDayCount より小さければ受け取り待ち。</summary>
     public int LoginBonusClaimedDay { get; set; }
 
+    /// <summary>達成したミッションのビット（ビット番号は missions.csv の bit_no）。</summary>
+    public long MissionAchievedFlags { get; set; }
+
+    /// <summary>報酬を受け取ったミッションのビット。</summary>
+    public long MissionClaimedFlags { get; set; }
+
+    /// <summary>今の状態からは分からないミッション用の行動の記録（MissionStepFlags）。</summary>
+    public int MissionStepFlags { get; set; }
+
+    /// <summary>クエストに挑戦した回数（開始時に +1）。</summary>
+    public int QuestChallengeCount { get; set; }
+
     /// <summary>権限。null は一般プレイヤー、"admin" はデバッグ機能を利用可。Supabase から手動で設定する。</summary>
     public string? Role { get; set; }
 }

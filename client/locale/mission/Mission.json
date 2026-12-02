@@ -1,0 +1,14 @@
+{
+  "button": "ミッション",
+  "title": "ミッション",
+  "progress": "進み具合",
+  "reward": "報酬",
+  "claim": "受け取り",
+  "claiming": "受け取り中",
+  "claimedCount": "受け取り済み",
+  "allClaimed": "ミッション：すべて受け取り済み",
+  "choiceLabel": "転職アイテム",
+  "close": "閉じる",
+  "receivedPrefix": "受け取り済み：",
+  "loadError": "ミッションの取得に失敗しました"
+}

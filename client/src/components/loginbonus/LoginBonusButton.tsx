@@ -5,7 +5,7 @@ import { claimLoginBonus, getLoginBonusStatus } from '@/api/loginBonus'
 import { useAuth } from '@/contexts/useAuth'
 import { useNotify } from '@/contexts/useNotify'
 import { loginBonusSWRKey } from '@/lib/loginBonus'
-import type { GrantedReward, LoginBonusReward } from '@/schema/loginBonus'
+import { formatReward } from '@/lib/rewardText'
 import { font, palette, withAlpha } from '@/theme/tokens'
 import locale from '../../../locale/login-bonus/LoginBonus.json'
 
@@ -15,17 +15,6 @@ type LoginBonusButtonProps = {
 }
 
 const AUTO_OPENED_STORAGE_PREFIX = 'nisekue:loginBonusAutoOpened:'
-
-function formatReward(reward: LoginBonusReward | GrantedReward): string {
-  switch (reward.type) {
-    case 'Gold':
-      return `${reward.goldAmount.toLocaleString()} ${locale.goldUnit}`
-    case 'ChangeJobItem':
-      return `${'jobRank' in reward && reward.jobRank !== null ? reward.jobRank : ''}${locale.changeJobItem} ${locale.quantityPrefix}${reward.quantity}`
-    default:
-      return `${reward.name} ${locale.quantityPrefix}${reward.quantity}`
-  }
-}
 
 function readAutoOpened(key: string): boolean {
   try {

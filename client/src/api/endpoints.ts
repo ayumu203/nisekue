@@ -132,6 +132,7 @@ import {
   claimLoginBonusResponseSchema,
   loginBonusStatusResponseSchema,
 } from '@/schema/loginBonus'
+import { claimMissionRequestSchema, claimMissionResponseSchema, getMissionsResponseSchema } from '@/schema/mission'
 import { getPetsResponseSchema, trainPetResponseSchema } from '@/schema/pet'
 
 export type {
@@ -760,6 +761,19 @@ export const endpoints = {
       method: 'POST',
       requestSchema: claimLoginBonusRequestSchema,
       responseSchema: claimLoginBonusResponseSchema,
+    },
+  },
+  mission: {
+    list: {
+      path: '/player/missions',
+      method: 'GET',
+      responseSchema: getMissionsResponseSchema,
+    },
+    claim: {
+      path: (missionId: number) => `/player/missions/${missionId}/claim`,
+      method: 'POST',
+      requestSchema: claimMissionRequestSchema,
+      responseSchema: claimMissionResponseSchema,
     },
   },
   announcement: {

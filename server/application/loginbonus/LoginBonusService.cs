@@ -4,7 +4,6 @@ using server.application.reward;
 using server.domain;
 using server.domain.loginbonus;
 using server.domain.player;
-using server.domain.reward;
 using server.infrastructure;
 using server.infrastructure.player;
 using static server.shared.constants.player.PlayerCacheConstants;
@@ -16,9 +15,7 @@ public sealed class LoginBonusService(
     IDbContextFactory<AppDbContext> dbContextFactory,
     PlayerForUpdateLockService playerForUpdateLockService,
     ILoginBonusRewardRepository loginBonusRewardRepository,
-    ChangeJobItemChoiceResolver changeJobItemChoiceResolver,
-    IItemRepository itemRepository,
-    IEquipmentRepository equipmentRepository,
+    RewardResolver rewardResolver,
     PlayerRewardGranter playerRewardGranter,
     IMemoryCache cache)
 {
@@ -41,7 +38,7 @@ public sealed class LoginBonusService(
         int? pendingDay = player.LoginBonusClaimedDay < player.LoginDayCount ? player.LoginBonusClaimedDay + 1 : null;
         var pendingRewards = pendingDay is null
             ? []
-            : await ToViewsAsync(loginBonusRewardRepository.GetRewards(pendingDay.Value), masteredJobs, includeChoices: true);
+            : await rewardResolver.ToViewsAsync(loginBonusRewardRepository.GetRewards(pendingDay.Value), masteredJobs, includeChoices: true);
 
         var schedule = new List<LoginBonusDayView>();
         for (var dayNo = 1; dayNo <= loginBonusRewardRepository.BeginnerDays + loginBonusRewardRepository.DailyDays; dayNo++)
@@ -51,7 +48,7 @@ public sealed class LoginBonusService(
             schedule.Add(new LoginBonusDayView(
                 course,
                 courseDayNo,
-                await ToViewsAsync(loginBonusRewardRepository.GetRewards(dayNo), masteredJobs, includeChoices: false)));
+                await rewardResolver.ToViewsAsync(loginBonusRewardRepository.GetRewards(dayNo), masteredJobs, includeChoices: false)));
         }
 
         return new LoginBonusStatus(
@@ -77,7 +74,7 @@ public sealed class LoginBonusService(
         }
 
         var masteredJobs = await LoadMasteredJobsAsync(dbContext, playerId.Value);
-        var granted = await ResolveAsync(loginBonusRewardRepository.GetRewards(dayNo), masteredJobs, selectedItemId);
+        var granted = await rewardResolver.ResolveAsync(loginBonusRewardRepository.GetRewards(dayNo), masteredJobs, selectedItemId);
 
         await playerRewardGranter.GrantAsync(dbContext, player, granted, now);
         player.LoginBonusClaimedDay = dayNo;
@@ -93,82 +90,6 @@ public sealed class LoginBonusService(
 
         int? nextPendingDay = player.LoginBonusClaimedDay < player.LoginDayCount ? player.LoginBonusClaimedDay + 1 : null;
         return new LoginBonusClaimResult(dayNo, granted, nextPendingDay, player.Gold);
-    }
-
-    private async Task<IReadOnlyList<GrantedReward>> ResolveAsync(
-        IReadOnlyList<RewardDefinition> rewards,
-        IReadOnlySet<Job> masteredJobs,
-        int? selectedItemId)
-    {
-        var granted = new List<GrantedReward>();
-        foreach (var reward in rewards)
-        {
-            switch (reward.Type)
-            {
-                case RewardType.Gold:
-                    granted.Add(GrantedReward.Gold(reward.GoldAmount));
-                    break;
-                case RewardType.Item:
-                    {
-                        var item = await itemRepository.GetAsync(reward.ItemId!.Value)
-                            ?? throw new KeyNotFoundException($"アイテムマスタが見つかりません。 itemId={reward.ItemId.Value.Value}");
-                        granted.Add(new GrantedReward(GrantedRewardType.Item, item.Id.Value, item.Name, reward.Quantity, 0));
-                        break;
-                    }
-                case RewardType.Equipment:
-                    {
-                        var equipment = await equipmentRepository.GetAsync(reward.EquipmentId!.Value)
-                            ?? throw new KeyNotFoundException($"装備マスタが見つかりません。 equipmentId={reward.EquipmentId.Value.Value}");
-                        granted.Add(new GrantedReward(GrantedRewardType.Equipment, equipment.Id.Value, equipment.Name, reward.Quantity, 0));
-                        break;
-                    }
-                case RewardType.ChangeJobItem:
-                    {
-                        var choices = await changeJobItemChoiceResolver.GetChoicesAsync(reward.JobRank!.Value, masteredJobs);
-                        var selected = choices.FirstOrDefault(x => x.Id.Value == selectedItemId)
-                            ?? throw new DomainException("受け取る転職アイテムを選んでください。");
-                        granted.Add(new GrantedReward(GrantedRewardType.Item, selected.Id.Value, selected.Name, reward.Quantity, 0));
-                        break;
-                    }
-                default:
-                    throw new InvalidOperationException($"未対応の報酬です。type={reward.Type}");
-            }
-        }
-
-        return granted;
-    }
-
-    private async Task<IReadOnlyList<LoginBonusRewardView>> ToViewsAsync(
-        IReadOnlyList<RewardDefinition> rewards,
-        IReadOnlySet<Job> masteredJobs,
-        bool includeChoices)
-    {
-        var views = new List<LoginBonusRewardView>();
-        foreach (var reward in rewards)
-        {
-            var name = reward.Type switch
-            {
-                RewardType.Item => (await itemRepository.GetAsync(reward.ItemId!.Value))?.Name ?? string.Empty,
-                RewardType.Equipment => (await equipmentRepository.GetAsync(reward.EquipmentId!.Value))?.Name ?? string.Empty,
-                _ => string.Empty,
-            };
-            var choices = includeChoices && reward.Type == RewardType.ChangeJobItem
-                ? (await changeJobItemChoiceResolver.GetChoicesAsync(reward.JobRank!.Value, masteredJobs))
-                    .Select(x => new ChangeJobItemChoiceView(x.Id.Value, x.Name))
-                    .ToArray()
-                : [];
-
-            views.Add(new LoginBonusRewardView(
-                reward.Type,
-                reward.ItemId?.Value ?? reward.EquipmentId?.Value,
-                name,
-                reward.Quantity,
-                reward.GoldAmount,
-                reward.JobRank,
-                choices));
-        }
-
-        return views;
     }
 
     private static async Task<IReadOnlySet<Job>> LoadMasteredJobsAsync(AppDbContext dbContext, Guid playerId)
@@ -192,23 +113,10 @@ public sealed record LoginBonusStatus(
     int LoginDayCount,
     int ClaimedDay,
     int? PendingDay,
-    IReadOnlyList<LoginBonusRewardView> PendingRewards,
+    IReadOnlyList<RewardView> PendingRewards,
     int BeginnerDays,
     IReadOnlyList<LoginBonusDayView> Schedule);
 
-public sealed record LoginBonusDayView(LoginBonusCourse Course, int DayNo, IReadOnlyList<LoginBonusRewardView> Rewards);
-
-/// <param name="Id">Item・Equipment の ID。</param>
-/// <param name="Choices">ChangeJobItem のとき、受け取りで選べる転職アイテム。</param>
-public sealed record LoginBonusRewardView(
-    RewardType Type,
-    int? Id,
-    string Name,
-    int Quantity,
-    int GoldAmount,
-    int? JobRank,
-    IReadOnlyList<ChangeJobItemChoiceView> Choices);
-
-public sealed record ChangeJobItemChoiceView(int ItemId, string Name);
+public sealed record LoginBonusDayView(LoginBonusCourse Course, int DayNo, IReadOnlyList<RewardView> Rewards);
 
 public sealed record LoginBonusClaimResult(int DayNo, IReadOnlyList<GrantedReward> Rewards, int? NextPendingDay, int Gold);
