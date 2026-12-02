@@ -454,7 +454,7 @@ internal static class ItemEndpoints
                 await dbContext.SaveChangesAsync();
                 await tx.CommitAsync();
                 await missionEventRecorder.RecordStepAsync(playerId.Value, MissionStepFlags.MarketListed);
-            return Results.Ok(new { message = "装備を出品しました。", listingId = listingId.Value });
+                return Results.Ok(new { message = "装備を出品しました。", listingId = listingId.Value });
             }
 
             if (request.ItemStackId is null)
