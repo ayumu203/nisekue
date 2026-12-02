@@ -5,6 +5,13 @@ export const rewardTypeSchema = z.enum(['Gold', 'Item', 'Equipment', 'ChangeJobI
 export const changeJobItemChoiceSchema = z.object({
   itemId: z.number().int(),
   name: z.string(),
+  // 証で転職できるジョブ
+  jobCode: z.string(),
+  jobName: z.string(),
+  // 転職の前提としてマスターが必要なジョブ
+  requiredJobs: z.array(z.object({ code: z.string(), name: z.string() })),
+  // 前提のジョブをすべてマスター済みか
+  isReady: z.boolean(),
 })
 
 export const loginBonusRewardSchema = z.object({
@@ -52,6 +59,7 @@ export const claimLoginBonusResponseSchema = z.object({
   gold: z.number().int(),
 })
 
+export type ChangeJobItemChoice = z.infer<typeof changeJobItemChoiceSchema>
 export type LoginBonusReward = z.infer<typeof loginBonusRewardSchema>
 export type LoginBonusDay = z.infer<typeof loginBonusDaySchema>
 export type LoginBonusStatusResponse = z.infer<typeof loginBonusStatusResponseSchema>

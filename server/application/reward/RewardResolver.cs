@@ -16,7 +16,25 @@ public sealed record RewardView(
     int? JobRank,
     IReadOnlyList<ChangeJobItemChoiceView> Choices);
 
-public sealed record ChangeJobItemChoiceView(int ItemId, string Name);
+/// <param name="Job">証で転職できるジョブ。</param>
+/// <param name="RequiredMasterJobs">転職の前提としてマスターが必要なジョブ。</param>
+/// <param name="IsReady">前提のジョブをすべてマスター済みか。</param>
+public sealed record ChangeJobItemChoiceView(int ItemId, string Name, Job Job, IReadOnlyList<Job> RequiredMasterJobs, bool IsReady)
+{
+    public static ChangeJobItemChoiceView From(Item item, IReadOnlySet<Job> masteredJobs)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(masteredJobs);
+
+        var requiredMasterJobs = item.RequiredMasterJobs.Order().ToArray();
+        return new ChangeJobItemChoiceView(
+            item.Id.Value,
+            item.Name,
+            item.ChangeJobTo!.Value,
+            requiredMasterJobs,
+            requiredMasterJobs.All(masteredJobs.Contains));
+    }
+}
 
 /// <summary>マスタデータの報酬を、画面用の表示と、受け取りで付与する内容に変換する（ログインボーナス・ミッションで共通）。</summary>
 public sealed class RewardResolver(
@@ -89,7 +107,7 @@ public sealed class RewardResolver(
             };
             var choices = includeChoices && reward.Type == RewardType.ChangeJobItem
                 ? (await changeJobItemChoiceResolver.GetChoicesAsync(reward.JobRank!.Value, masteredJobs))
-                    .Select(x => new ChangeJobItemChoiceView(x.Id.Value, x.Name))
+                    .Select(x => ChangeJobItemChoiceView.From(x, masteredJobs))
                     .ToArray()
                 : [];
 

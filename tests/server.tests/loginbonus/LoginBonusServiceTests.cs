@@ -64,6 +64,20 @@ public class LoginBonusServiceTests
     }
 
     [Fact]
+    public async Task GetStatusAsync_ChangeJobItemDay_ReturnsJobAndRequiredJobsOfChoices()
+    {
+        var databaseName = NewDatabaseName();
+        var playerId = await SeedPlayerAsync(databaseName, loginDayCount: 2, claimedDay: 1, masteredJobs: [Job.Warrior]);
+
+        var status = await CreateService(databaseName).GetStatusAsync(playerId);
+
+        var choice = status!.PendingRewards.Single().Choices.First(x => x.ItemId == 3052);
+        choice.Job.Should().Be(Job.OniWarrior);
+        choice.RequiredMasterJobs.Should().Equal(Job.Warrior);
+        choice.IsReady.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task ClaimAsync_EquipmentDay_AddsEquipmentAndAdvancesClaimedDay()
     {
         var databaseName = NewDatabaseName();
