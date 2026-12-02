@@ -1,11 +1,14 @@
 // 技エフェクトのスプライトシート（PNG）を作るスクリプト。
-// 1 技 = 32×32 ドット × 5 コマを横に並べた 160×32 の画像を client/public/image/move-effect/ に書き出す。
+// 1 技 = 32×32 ドット × コマ数を横に並べた画像を client/public/image/move-effect/ に書き出す。
+// 見習い・1次職（5 コマ）はこのファイル、2〜4次職（6〜8 コマ）は higherJobs.mjs で描く。
 // 実行：node tools/move-effects/generate.mjs
 // 絵を変えたら、このスクリプトを直して実行し直し、PNG もコミットする。
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateSync } from 'node:zlib'
+import { CHARGE, FRAMES_BY_TIER, MOVES, PAL } from './higherJobs.mjs'
+import { N as HIGHER_N, rng as higherRng } from './prims.mjs'
 
 const outDir = join(dirname(fileURLToPath(import.meta.url)), '../../client/public/image/move-effect')
 const FRAME = 32
@@ -525,4 +528,78 @@ for (const [id, frames] of Object.entries(sheets)) {
   const file = join(outDir, `${id.replace('s', '-shield')}.png`)
   writeFileSync(file, encodePng(width, FRAME, rgba))
   console.log(file)
+}
+
+// ---- 2〜4次職 ----
+// 値：0 = 縁、1〜3 = 主の色、5〜7 = 差し色、9〜11 = 3 つ目の色（higherJobs.mjs の PAL）
+const renderHigher = (fn, palKey, frameCount, seed) => {
+  const [main, accent, third] = PAL[palKey]
+  const extra = third ?? accent
+  const pal = [
+    main[0],
+    main[1],
+    main[2],
+    main[3],
+    null,
+    accent[0],
+    accent[1],
+    accent[2],
+    null,
+    extra[0],
+    extra[1],
+    extra[2],
+  ]
+  return Array.from({ length: frameCount }, (_, frameIndex) => {
+    const g = new Map()
+    fn(g, frameIndex / (frameCount - 1), higherRng(seed * 31 + frameIndex * 7), frameIndex)
+    const all = new Map(g)
+    g.forEach((c, key) => {
+      if (c === 0) return
+      const [x, y] = key.split(',').map(Number)
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        const nx = x + dx,
+          ny = y + dy
+        if (nx < 0 || ny < 0 || nx >= HIGHER_N || ny >= HIGHER_N) continue
+        if (!all.has(nx + ',' + ny)) all.set(nx + ',' + ny, 0)
+      }
+    })
+    const pixels = new Map()
+    all.forEach((c, key) => pixels.set(key, pal[c] ?? pal[0]))
+    return pixels
+  })
+}
+
+const writeSheet = (name, frames) => {
+  const width = FRAME * frames.length
+  const rgba = Buffer.alloc(width * FRAME * 4)
+  frames.forEach((pixels, fi) => {
+    pixels.forEach((hex, key) => {
+      const [x, y] = key.split(',').map(Number)
+      const o = (y * width + fi * FRAME + x) * 4
+      rgba[o] = parseInt(hex.slice(1, 3), 16)
+      rgba[o + 1] = parseInt(hex.slice(3, 5), 16)
+      rgba[o + 2] = parseInt(hex.slice(5, 7), 16)
+      rgba[o + 3] = 255
+    })
+  })
+  const file = join(outDir, name)
+  writeFileSync(file, encodePng(width, FRAME, rgba))
+  console.log(file)
+}
+
+for (const move of MOVES) {
+  const frameCount = FRAMES_BY_TIER[move.tier]
+  writeSheet(`${move.id}.png`, renderHigher(move.fn, move.pal, frameCount, move.id))
+  if (move.second) {
+    writeSheet(`${move.id}-2.png`, renderHigher(move.second.fn, move.second.pal, frameCount, move.id + 999))
+  }
+  // 4 次職の攻撃・回復などは、技の前に使用者の足元に「ため」を出す（自分にかける技は出さない）
+  if (move.theme != null && move.range !== '自分') {
+    writeSheet(`${move.id}-charge.png`, renderHigher(CHARGE[move.theme], move.theme, frameCount, move.id + 999))
+  }
 }
