@@ -28,7 +28,9 @@ export default function QuestMoveEffectOverlay({ effect, isAlly, isEnemy }: Ques
   }
 
   // 枠の横幅に対する大きさ。味方の絵は縦長で枠の 7 割ほどにしか描かれないので、敵より小さめの値にしてある
-  const sizePercent = isAlly ? effect.settings.allySizePercent : effect.settings.defaultSizePercent
+  // 4 次職など、技ごとに大きくする倍率がある
+  const sizePercent =
+    ((isAlly ? effect.settings.allySizePercent : effect.settings.defaultSizePercent) * effect.sizeScalePercent) / 100
 
   return (
     <>
