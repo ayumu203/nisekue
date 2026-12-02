@@ -16,6 +16,7 @@ import {
 } from '@mui/material'
 import { claimMission, getMissions } from '@/api/mission'
 import { homePanelColors, panelOutlinedButtonSx, panelPrimaryButtonSx } from '@/constants/styles'
+import ChangeJobItemChoiceList from '@/components/loginbonus/ChangeJobItemChoiceList'
 import { useAuth } from '@/contexts/useAuth'
 import { useNotify } from '@/contexts/useNotify'
 import { formatReward } from '@/lib/rewardText'
@@ -251,26 +252,13 @@ export default function MissionButton({ variant = 'header' }: MissionButtonProps
                       <Typography sx={{ fontSize: font.sm, color: homePanelColors.label, mb: 0.75 }}>
                         {locale.choiceLabel}
                       </Typography>
-                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
-                        {choiceReward.choices.map((choice) => {
-                          const isSelected = selectedItemId === choice.itemId
-                          return (
-                            <Button
-                              key={choice.itemId}
-                              onClick={() =>
-                                setSelectedItemIds((current) => ({ ...current, [mission.missionId]: choice.itemId }))
-                              }
-                              aria-pressed={isSelected}
-                              sx={[
-                                isSelected ? panelPrimaryButtonSx : panelOutlinedButtonSx,
-                                { '&&': { borderRadius: 999, fontSize: font.sm, px: 1.5, py: 0.5, minWidth: 0 } },
-                              ]}
-                            >
-                              {choice.name}
-                            </Button>
-                          )
-                        })}
-                      </Box>
+                      <ChangeJobItemChoiceList
+                        choices={choiceReward.choices}
+                        selectedItemId={selectedItemId}
+                        onSelect={(itemId) =>
+                          setSelectedItemIds((current) => ({ ...current, [mission.missionId]: itemId }))
+                        }
+                      />
                     </Box>
                   )}
                   {isClaimable && (
