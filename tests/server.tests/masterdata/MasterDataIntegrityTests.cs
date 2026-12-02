@@ -3,6 +3,7 @@ using server.domain.player;
 using server.domain.quest;
 using server.domain.quest.enums;
 using server.infrastructure.game;
+using server.infrastructure.loginbonus;
 using server.infrastructure.move;
 using server.infrastructure.player;
 using server.infrastructure.quest;
@@ -35,6 +36,7 @@ public class MasterDataIntegrityTests
             ["job_levelup_growths.csv"] = () => new CsvJobProfileRepository(),
             ["job_roadmap_ranks.csv"] = () => new CsvJobRoadmapRankRepository(),
             ["game_settings.csv"] = () => new CsvGameSettingRepository(),
+            ["login_bonus_rewards.csv"] = () => new CsvLoginBonusRewardRepository(new CsvItemRepository(), new CsvEquipmentRepository(), new CsvJobRoadmapRankRepository()),
             ["status_rank_thresholds.csv"] = () => new CsvStatusRankThresholdRepository(),
             ["endless_configs.csv"] = () => new CsvQuestEndlessConfigRepository(),
             ["mirror_configs.csv"] = () => new CsvQuestMirrorConfigRepository(),

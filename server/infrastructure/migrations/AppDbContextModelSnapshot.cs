@@ -800,6 +800,12 @@ namespace server.infrastructure.migrations
                         .HasColumnType("integer")
                         .HasColumnName("level");
 
+                    b.Property<int>("LoginBonusClaimedDay")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("login_bonus_claimed_day");
+
                     b.Property<int>("LoginDayCount")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")

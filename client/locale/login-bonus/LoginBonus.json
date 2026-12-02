@@ -1,0 +1,20 @@
+{
+  "button": "ログインボーナス",
+  "title": "ログインボーナス",
+  "loginDayCount": "累計ログイン日数",
+  "dayUnit": "日目",
+  "dailyLabel": "以降の毎日",
+  "pendingTitle": "受け取り待ち",
+  "noPending": "本日分：受け取り済み",
+  "claim": "受け取り",
+  "claiming": "受け取り中",
+  "claimed": "受け取り済み",
+  "close": "閉じる",
+  "choiceLabel": "転職アイテム",
+  "choicePlaceholder": "未選択",
+  "changeJobItem": "次職の転職アイテム",
+  "goldUnit": "G",
+  "quantityPrefix": "×",
+  "receivedPrefix": "受け取り済み：",
+  "loadError": "ログインボーナスの取得に失敗しました"
+}

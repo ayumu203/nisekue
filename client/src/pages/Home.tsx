@@ -437,6 +437,7 @@ function Home() {
         onGearClick={handleGearClick}
         currentKey="home"
         currentColor={homePanelColors.band}
+        loginBonusAutoOpen={tutorialStep === 'completed' && !showRebirthTutorial}
       />
       <Box
         sx={{

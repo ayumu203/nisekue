@@ -158,6 +158,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .HasColumnName("login_day_count")
             .HasDefaultValue(0)
             .IsRequired();
+        player.Property(x => x.LoginBonusClaimedDay)
+            .HasColumnName("login_bonus_claimed_day")
+            .HasDefaultValue(0)
+            .IsRequired();
         player.Property(x => x.Role)
             .HasColumnName("role")
             .HasMaxLength(PlayerConstants.RoleMaxLength);

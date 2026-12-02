@@ -4,6 +4,7 @@ import type { HomeMenuGroup, HomeMenuGroupKey, HomeMenuItem } from '@/components
 import { GearIcon, SignOutIcon } from '@/components/home/StatusIcons'
 import { topNavigationIconButtonSx } from '@/constants/styles'
 import { useSignOut } from '@/hooks/useSignOut'
+import LoginBonusButton from '@/components/loginbonus/LoginBonusButton'
 import homeLocale from '../../../locale/home/Home.json'
 import { font, palette, withAlpha } from '@/theme/tokens'
 
@@ -20,6 +21,8 @@ type HomeHeaderMenuProps = {
   // 今いる画面の項目（ホーム以外の画面で使う）。その項目（グループの中ならグループ）を帯の色で塗って示す
   currentKey?: string
   currentColor?: string
+  // ログインボーナスの受け取り待ちがあれば自動でモーダルを開く（ホームでチュートリアルを終えているとき）
+  loginBonusAutoOpen?: boolean
 }
 
 function ChevronDownIcon(props: SvgIconProps) {
@@ -113,6 +116,7 @@ export default function HomeHeaderMenu({
   onGearClick,
   currentKey,
   currentColor,
+  loginBonusAutoOpen = false,
 }: HomeHeaderMenuProps) {
   const { signOut, isSigningOut } = useSignOut()
   const visibleGroup = lockedGroup ?? openGroup
@@ -221,6 +225,7 @@ export default function HomeHeaderMenu({
           })}
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2 }}>
+          <LoginBonusButton autoOpen={loginBonusAutoOpen} />
           <IconButton
             id={gearIconId}
             component={Link}

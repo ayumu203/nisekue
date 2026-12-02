@@ -43,6 +43,9 @@ public class PlayerEntity
     /// <summary>累計のログイン日数。</summary>
     public int LoginDayCount { get; set; }
 
+    /// <summary>ログインボーナスを受け取った最後の日数。LoginDayCount より小さければ受け取り待ち。</summary>
+    public int LoginBonusClaimedDay { get; set; }
+
     /// <summary>権限。null は一般プレイヤー、"admin" はデバッグ機能を利用可。Supabase から手動で設定する。</summary>
     public string? Role { get; set; }
 }

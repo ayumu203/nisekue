@@ -127,6 +127,11 @@ import {
 } from '@/schema/treasureMap'
 import { getRankingsResponseSchema } from '@/schema/ranking'
 import { getAnnouncementsResponseSchema } from '@/schema/announcement'
+import {
+  claimLoginBonusRequestSchema,
+  claimLoginBonusResponseSchema,
+  loginBonusStatusResponseSchema,
+} from '@/schema/loginBonus'
 import { getPetsResponseSchema, trainPetResponseSchema } from '@/schema/pet'
 
 export type {
@@ -742,6 +747,19 @@ export const endpoints = {
       path: '/rankings',
       method: 'GET',
       responseSchema: getRankingsResponseSchema,
+    },
+  },
+  loginBonus: {
+    status: {
+      path: '/player/login-bonus',
+      method: 'GET',
+      responseSchema: loginBonusStatusResponseSchema,
+    },
+    claim: {
+      path: '/player/login-bonus/claim',
+      method: 'POST',
+      requestSchema: claimLoginBonusRequestSchema,
+      responseSchema: claimLoginBonusResponseSchema,
     },
   },
   announcement: {
