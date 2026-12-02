@@ -45,7 +45,8 @@ const headerButtonSx = {
     minHeight: 56,
     px: 2.5,
     borderRadius: 0,
-    borderLeft: `1px solid ${withAlpha(palette.brown900, 0.25)}`,
+    // 左はログインボーナスのボタンの区切り線があるので、右にだけ付ける
+    borderRight: `1px solid ${withAlpha(palette.brown900, 0.25)}`,
     color: palette.brown900,
     fontWeight: 700,
     fontSize: font.md,
