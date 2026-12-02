@@ -735,6 +735,10 @@ namespace server.infrastructure.migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateOnly?>("CurrentLoginDate")
+                        .HasColumnType("date")
+                        .HasColumnName("current_login_date");
+
                     b.Property<int>("Defense")
                         .HasColumnType("integer")
                         .HasColumnName("defense");
@@ -754,6 +758,10 @@ namespace server.infrastructure.migrations
                         .HasColumnType("integer")
                         .HasDefaultValue(0)
                         .HasColumnName("exp_multiplier_flags");
+
+                    b.Property<DateOnly?>("FirstLoginDate")
+                        .HasColumnType("date")
+                        .HasColumnName("first_login_date");
 
                     b.Property<int>("Gold")
                         .ValueGeneratedOnAdd()
@@ -791,6 +799,12 @@ namespace server.infrastructure.migrations
                     b.Property<int>("Level")
                         .HasColumnType("integer")
                         .HasColumnName("level");
+
+                    b.Property<int>("LoginDayCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("login_day_count");
 
                     b.Property<int>("Luck")
                         .HasColumnType("integer")

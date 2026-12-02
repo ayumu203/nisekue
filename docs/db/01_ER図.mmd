@@ -25,6 +25,10 @@ erDiagram
         timestamptz pet_battle_cooldown_until "NULL"
         int exp_multiplier_flags "NOT NULL, DEFAULT 0"
         int endless_best_floor "NOT NULL, DEFAULT 0, エンドレスモード最高到達フロア"
+        timestamptz last_active_at "NULL, その日最初にゲームを開いた時刻。ゲーム内の日付が変わって最初の POST /player/daily-login でだけ更新"
+        date first_login_date "NULL, 最初にゲームを開いた日（ゲーム内の日付）。導入前のプレイヤーは導入後に最初に開いた日"
+        date current_login_date "NULL, 最後にゲームを開いた日（ゲーム内の日付）"
+        int login_day_count "NOT NULL, DEFAULT 0, 累計のログイン日数"
         varchar(20) role "NULL, admin のときデバッグ機能を利用可。Supabase から手動で設定し、API からは変更しない"
     }
     CHAT_ROOMS {

@@ -31,7 +31,17 @@ public class PlayerEntity
     public int MapUnlockFlags { get; set; }
     public long RoadmapUnlockFlags { get; set; }
     public int EndlessBestFloor { get; set; }
+    /// <summary>その日最初にゲームを開いた時刻。ゲーム内の日付が変わって最初の POST /player/daily-login でだけ更新する。</summary>
     public DateTimeOffset? LastActiveAt { get; set; }
+
+    /// <summary>最初にゲームを開いた日（ゲーム内の日付）。</summary>
+    public DateOnly? FirstLoginDate { get; set; }
+
+    /// <summary>最後にゲームを開いた日（ゲーム内の日付）。</summary>
+    public DateOnly? CurrentLoginDate { get; set; }
+
+    /// <summary>累計のログイン日数。</summary>
+    public int LoginDayCount { get; set; }
 
     /// <summary>権限。null は一般プレイヤー、"admin" はデバッグ機能を利用可。Supabase から手動で設定する。</summary>
     public string? Role { get; set; }
