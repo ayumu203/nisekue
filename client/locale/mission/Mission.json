@@ -10,5 +10,6 @@
   "choiceLabel": "転職アイテム",
   "close": "閉じる",
   "receivedPrefix": "受け取り済み：",
-  "loadError": "ミッションの取得に失敗しました"
+  "loadError": "ミッションの取得に失敗しました",
+  "move": "移動"
 }

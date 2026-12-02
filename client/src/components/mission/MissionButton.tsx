@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import useSWR, { useSWRConfig } from 'swr'
 import {
   Box,
@@ -18,9 +19,12 @@ import { claimMission, getMissions } from '@/api/mission'
 import { homePanelColors, panelOutlinedButtonSx, panelPrimaryButtonSx } from '@/constants/styles'
 import ChangeJobItemChoiceList from '@/components/loginbonus/ChangeJobItemChoiceList'
 import HomeNavIconButton from '@/components/common/HomeNavIconButton'
+import { SURVEY_URL } from '@/components/home/homeMenu'
+import RewardIcon from '@/components/loginbonus/RewardIcon'
 import { useAuth } from '@/contexts/useAuth'
 import { useNotify } from '@/contexts/useNotify'
 import { formatReward } from '@/lib/rewardText'
+import type { LoginBonusReward } from '@/schema/loginBonus'
 import type { Mission } from '@/schema/mission'
 import { font, palette, withAlpha } from '@/theme/tokens'
 import homeLocale from '../../../locale/home/Home.json'
@@ -66,6 +70,9 @@ const headerButtonSx = {
   },
 } as const
 
+// 行の右に置く「受け取り」「移動」ボタン
+const actionButtonSx = { '&&': { flexShrink: 0, minWidth: 88, borderRadius: 999, fontSize: font.sm, px: 1.5 } } as const
+
 // 受け取れるミッションの数
 function ClaimableBadge({ count, top, right }: { count: number; top: number; right: number }) {
   return (
@@ -93,6 +100,25 @@ function ClaimableBadge({ count, top, right }: { count: number; top: number; rig
   )
 }
 
+// 「移動」で開く画面（条件の種類ごと）。全体チャットはホームにあるので閉じるだけ
+type MissionDestination = { to: string } | { href: string } | { close: true }
+
+const MISSION_DESTINATIONS: Record<string, MissionDestination> = {
+  QuestChallengeCount: { to: '/quest' },
+  TreasureMapCount: { to: '/treasure-map' },
+  MoveSetChange: { to: '/move-setting' },
+  Level: { to: '/training' },
+  RebirthCount: { to: '/rebirth' },
+  MarketListAndPurchase: { to: '/items' },
+  SurveyAnswer: { href: SURVEY_URL },
+  GlobalChatPost: { close: true },
+}
+
+// アイコンの右下に出す量（例：「1,000」「×3」）
+function rewardAmount(reward: LoginBonusReward): string {
+  return reward.type === 'Gold' ? reward.goldAmount.toLocaleString() : `×${reward.quantity}`
+}
+
 // 同じ条件の種類（クエスト挑戦 1〜10 回など）は、受け取っていない最初の 1 つだけを出す
 function pickVisibleMissions(missions: Mission[]): Mission[] {
   const seen = new Set<string>()
@@ -116,6 +142,7 @@ export default function MissionButton({ variant = 'header' }: MissionButtonProps
   const userId = session?.user.id ?? null
   const accessToken = session?.access_token ?? null
   const [isOpen, setIsOpen] = useState(false)
+  const navigate = useNavigate()
   const theme = useTheme()
   const fullScreen = useMediaQuery(theme.breakpoints.down('sm'))
   const [claimingId, setClaimingId] = useState<number | null>(null)
@@ -133,6 +160,15 @@ export default function MissionButton({ variant = 'header' }: MissionButtonProps
   const handleOpen = () => {
     setIsOpen(true)
     void mutate()
+  }
+
+  const handleMove = (destination: MissionDestination) => {
+    setIsOpen(false)
+    if ('to' in destination) {
+      navigate(destination.to)
+    } else if ('href' in destination) {
+      window.open(destination.href, '_blank', 'noopener,noreferrer')
+    }
   }
 
   const handleClaim = async (mission: Mission) => {
@@ -225,6 +261,7 @@ export default function MissionButton({ variant = 'header' }: MissionButtonProps
               const isClaimable = mission.state === 'Claimable'
               const choiceReward = mission.rewards.find((reward) => reward.type === 'ChangeJobItem')
               const selectedItemId = selectedItemIds[mission.missionId]
+              const destination = MISSION_DESTINATIONS[mission.conditionType]
               const canClaim = isClaimable && claimingId === null && (!choiceReward || selectedItemId !== undefined)
               return (
                 <Box
@@ -238,33 +275,91 @@ export default function MissionButton({ variant = 'header' }: MissionButtonProps
                     py: 1.5,
                   }}
                 >
-                  <Stack direction="row" spacing={1} alignItems="center">
-                    <Typography sx={{ fontSize: font.md, color: homePanelColors.text, fontWeight: 900, flex: 1 }}>
-                      {mission.name}
-                    </Typography>
-                    <Typography
-                      sx={{ fontSize: font.sm, color: homePanelColors.label, fontWeight: 700, flexShrink: 0 }}
-                    >
-                      {mission.current}／{mission.target}
-                    </Typography>
-                  </Stack>
-                  <LinearProgress
-                    variant="determinate"
-                    value={Math.min(100, (mission.current / mission.target) * 100)}
-                    sx={{
-                      mt: 1,
-                      height: 8,
-                      borderRadius: 999,
-                      bgcolor: homePanelColors.ground,
-                      '& .MuiLinearProgress-bar': {
-                        borderRadius: 999,
-                        bgcolor: isClaimable ? palette.gold700 : homePanelColors.band,
-                      },
-                    }}
-                  />
-                  <Typography sx={{ fontSize: font.sm, color: homePanelColors.label, mt: 1 }}>
-                    {locale.reward}：{mission.rewards.map(formatReward).join('、')}
+                  <Typography sx={{ fontSize: font.md, color: homePanelColors.text, fontWeight: 900 }}>
+                    {mission.name}
                   </Typography>
+                  <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mt: 1 }}>
+                    {/* 報酬のアイコン。右下に量を出す */}
+                    <Box
+                      title={mission.rewards.map(formatReward).join('、')}
+                      sx={{
+                        position: 'relative',
+                        flexShrink: 0,
+                        width: 56,
+                        height: 56,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        bgcolor: homePanelColors.ground,
+                        border: `2px solid ${homePanelColors.divider}`,
+                        borderRadius: 2,
+                      }}
+                    >
+                      {mission.rewards[0] && <RewardIcon reward={mission.rewards[0]} size={36} />}
+                      {mission.rewards[0] && (
+                        <Box
+                          component="span"
+                          sx={{
+                            position: 'absolute',
+                            right: -2,
+                            bottom: -2,
+                            px: 0.5,
+                            borderRadius: 1,
+                            bgcolor: homePanelColors.text,
+                            color: palette.white,
+                            fontSize: font.xxs,
+                            fontWeight: 900,
+                            lineHeight: 1.5,
+                          }}
+                        >
+                          {rewardAmount(mission.rewards[0])}
+                        </Box>
+                      )}
+                    </Box>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography noWrap sx={{ fontSize: font.xs, color: homePanelColors.label, fontWeight: 700 }}>
+                        {locale.reward}：{mission.rewards.map(formatReward).join('、')}
+                      </Typography>
+                      <LinearProgress
+                        variant="determinate"
+                        value={Math.min(100, (mission.current / mission.target) * 100)}
+                        sx={{
+                          mt: 0.5,
+                          height: 8,
+                          borderRadius: 999,
+                          bgcolor: homePanelColors.divider,
+                          '& .MuiLinearProgress-bar': {
+                            borderRadius: 999,
+                            bgcolor: isClaimable ? palette.gold700 : homePanelColors.band,
+                          },
+                        }}
+                      />
+                      <Typography
+                        sx={{
+                          fontSize: font.xs,
+                          color: homePanelColors.label,
+                          fontWeight: 700,
+                          textAlign: 'center',
+                          mt: 0.25,
+                        }}
+                      >
+                        {mission.current} / {mission.target}
+                      </Typography>
+                    </Box>
+                    {isClaimable ? (
+                      <Button
+                        onClick={() => void handleClaim(mission)}
+                        disabled={!canClaim}
+                        sx={[panelPrimaryButtonSx, actionButtonSx]}
+                      >
+                        {claimingId === mission.missionId ? locale.claiming : locale.claim}
+                      </Button>
+                    ) : destination ? (
+                      <Button onClick={() => handleMove(destination)} sx={[panelOutlinedButtonSx, actionButtonSx]}>
+                        {locale.move}
+                      </Button>
+                    ) : null}
+                  </Stack>
                   {isClaimable && choiceReward && (
                     <Box sx={{ mt: 1 }}>
                       <Typography sx={{ fontSize: font.sm, color: homePanelColors.label, mb: 0.75 }}>
@@ -277,17 +372,6 @@ export default function MissionButton({ variant = 'header' }: MissionButtonProps
                           setSelectedItemIds((current) => ({ ...current, [mission.missionId]: itemId }))
                         }
                       />
-                    </Box>
-                  )}
-                  {isClaimable && (
-                    <Box sx={{ mt: 1, textAlign: 'right' }}>
-                      <Button
-                        onClick={() => void handleClaim(mission)}
-                        disabled={!canClaim}
-                        sx={[panelPrimaryButtonSx, { '&&': { minWidth: 120, borderRadius: 999, fontSize: font.md } }]}
-                      >
-                        {claimingId === mission.missionId ? locale.claiming : locale.claim}
-                      </Button>
                     </Box>
                   )}
                 </Box>
