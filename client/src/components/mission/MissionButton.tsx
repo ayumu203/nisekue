@@ -1,7 +1,21 @@
 import { useMemo, useState } from 'react'
 import useSWR, { useSWRConfig } from 'swr'
-import { Box, Button, Dialog, DialogContent, LinearProgress, Stack, Typography } from '@mui/material'
+import {
+  Box,
+  Button,
+  Dialog,
+  DialogContent,
+  IconButton,
+  LinearProgress,
+  Stack,
+  SvgIcon,
+  type SvgIconProps,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material'
 import { claimMission, getMissions } from '@/api/mission'
+import { homePanelColors, panelOutlinedButtonSx, panelPrimaryButtonSx } from '@/constants/styles'
 import { useAuth } from '@/contexts/useAuth'
 import { useNotify } from '@/contexts/useNotify'
 import { formatReward } from '@/lib/rewardText'
@@ -9,7 +23,20 @@ import type { Mission } from '@/schema/mission'
 import { font, palette, withAlpha } from '@/theme/tokens'
 import locale from '../../../locale/mission/Mission.json'
 
-// ログインボーナスと同じく、バーの高さいっぱいに置く
+type MissionButtonProps = {
+  // header：PC のヘッダーの項目。icon：スマホのパネルの見出しに置く白いアイコン
+  variant?: 'header' | 'icon'
+}
+
+function MissionIcon(props: SvgIconProps) {
+  return (
+    <SvgIcon {...props} viewBox="0 0 24 24">
+      <path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2m-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1m-2 14-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9z" />
+    </SvgIcon>
+  )
+}
+
+// ヘッダーのほかの項目（クエストなど）と同じ見た目にする
 const headerButtonSx = {
   '&&': {
     position: 'relative',
@@ -18,18 +45,49 @@ const headerButtonSx = {
     px: 2.5,
     borderRadius: 0,
     borderLeft: `1px solid ${withAlpha(palette.brown900, 0.25)}`,
-    bgcolor: withAlpha(palette.brown500, 0.9),
-    color: palette.white,
+    color: palette.brown900,
     fontWeight: 700,
-    fontSize: font.sm,
+    fontSize: font.md,
     whiteSpace: 'nowrap',
-    boxShadow: 'none',
     transition: 'none',
   },
   '& .MuiTouchRipple-root': {
     display: 'none',
   },
+  '& .MuiButton-startIcon': {
+    color: palette.green400,
+  },
+  '& .MuiButton-startIcon > *:nth-of-type(1)': {
+    fontSize: font.xxl,
+  },
 } as const
+
+// 受け取れるミッションの数
+function ClaimableBadge({ count, top, right }: { count: number; top: number; right: number }) {
+  return (
+    <Box
+      component="span"
+      sx={{
+        position: 'absolute',
+        top,
+        right,
+        minWidth: 20,
+        height: 20,
+        px: 0.5,
+        borderRadius: '10px',
+        bgcolor: palette.red700,
+        border: `2px solid ${palette.white}`,
+        color: palette.white,
+        fontSize: font.xxs,
+        fontWeight: 900,
+        lineHeight: '16px',
+        textAlign: 'center',
+      }}
+    >
+      {count}
+    </Box>
+  )
+}
 
 // 同じ条件の種類（クエスト挑戦 1〜10 回など）は、受け取っていない最初の 1 つだけを出す
 function pickVisibleMissions(missions: Mission[]): Mission[] {
@@ -47,13 +105,15 @@ function pickVisibleMissions(missions: Mission[]): Mission[] {
   return visible
 }
 
-export default function MissionButton() {
+export default function MissionButton({ variant = 'header' }: MissionButtonProps) {
   const { session } = useAuth()
   const notify = useNotify()
   const { mutate: mutateGlobal } = useSWRConfig()
   const userId = session?.user.id ?? null
   const accessToken = session?.access_token ?? null
   const [isOpen, setIsOpen] = useState(false)
+  const theme = useTheme()
+  const fullScreen = useMediaQuery(theme.breakpoints.down('sm'))
   const [claimingId, setClaimingId] = useState<number | null>(null)
   const [selectedItemIds, setSelectedItemIds] = useState<Record<number, number>>({})
 
@@ -95,61 +155,50 @@ export default function MissionButton() {
 
   return (
     <>
-      <Button onClick={handleOpen} aria-label={locale.button} sx={headerButtonSx}>
-        {locale.button}
-        {claimableCount > 0 && (
-          <Box
-            component="span"
-            sx={{
-              position: 'absolute',
-              top: 4,
-              right: 4,
-              minWidth: 20,
-              height: 20,
-              px: 0.5,
-              borderRadius: '10px',
-              bgcolor: palette.red700,
-              border: `2px solid ${palette.white}`,
-              color: palette.white,
-              fontSize: font.xxs,
-              fontWeight: 900,
-              lineHeight: '16px',
-              textAlign: 'center',
-            }}
-          >
-            {claimableCount}
-          </Box>
-        )}
-      </Button>
+      {variant === 'icon' ? (
+        <IconButton
+          onClick={handleOpen}
+          aria-label={locale.button}
+          sx={{ position: 'relative', width: 44, height: 44, borderRadius: 0, color: palette.white }}
+        >
+          <MissionIcon sx={{ fontSize: font.xxl }} />
+          {claimableCount > 0 && <ClaimableBadge count={claimableCount} top={0} right={0} />}
+        </IconButton>
+      ) : (
+        <Button onClick={handleOpen} startIcon={<MissionIcon />} sx={headerButtonSx}>
+          {locale.button}
+          {claimableCount > 0 && <ClaimableBadge count={claimableCount} top={4} right={4} />}
+        </Button>
+      )}
       <Dialog
         open={isOpen}
         onClose={() => setIsOpen(false)}
-        maxWidth="xs"
+        maxWidth="sm"
         fullWidth
+        fullScreen={fullScreen}
         PaperProps={{
           sx: {
-            bgcolor: palette.black,
-            border: `3px solid ${palette.white}`,
-            borderRadius: 0,
-            boxShadow: `4px 4px 0 ${palette.gray600}, inset 0 0 0 1px ${palette.brown900}`,
+            bgcolor: homePanelColors.ground,
+            borderRadius: fullScreen ? 0 : 4,
+            overflow: 'hidden',
           },
         }}
       >
-        <DialogContent sx={{ p: 0 }}>
-          <Box sx={{ px: 3, pt: 2.5, pb: 2, borderBottom: `1px solid ${palette.brown900}`, textAlign: 'center' }}>
-            <Typography fontWeight={900} color={palette.white} sx={{ fontSize: font.lg }}>
+        <DialogContent sx={{ p: 0, display: 'flex', flexDirection: 'column' }}>
+          <Box sx={{ bgcolor: homePanelColors.band, color: palette.white, px: 3, py: 1.5, textAlign: 'center' }}>
+            <Typography fontWeight={900} sx={{ fontSize: { xs: font.xl, sm: font.xxl } }}>
               {locale.title}
             </Typography>
             {data && (
-              <Typography sx={{ fontSize: font.xs, color: palette.gray300, mt: 0.5 }}>
+              <Typography sx={{ fontSize: font.sm, color: withAlpha(palette.white, 0.9), mt: 0.25 }}>
                 {locale.claimedCount}：{claimedCount}／{missions.length}
               </Typography>
             )}
           </Box>
 
-          <Stack spacing={1} sx={{ px: 2, py: 1.5 }}>
+          <Stack spacing={1} sx={{ px: { xs: 1.5, sm: 3 }, py: { xs: 2, sm: 3 } }}>
             {data && visibleMissions.length === 0 && (
-              <Typography sx={{ fontSize: font.sm, color: palette.gray300, textAlign: 'center' }}>
+              <Typography sx={{ fontSize: font.md, color: homePanelColors.label, textAlign: 'center' }}>
                 {locale.allClaimed}
               </Typography>
             )}
@@ -161,13 +210,22 @@ export default function MissionButton() {
               return (
                 <Box
                   key={mission.missionId}
-                  sx={{ border: `1px solid ${isClaimable ? palette.yellow : palette.brown900}`, px: 1.5, py: 1 }}
+                  sx={{
+                    bgcolor: palette.white,
+                    border: `3px solid ${isClaimable ? palette.yellow : homePanelColors.divider}`,
+                    boxShadow: isClaimable ? `0 0 0 2px ${palette.gold700}` : 'none',
+                    borderRadius: 2,
+                    px: 2,
+                    py: 1.5,
+                  }}
                 >
                   <Stack direction="row" spacing={1} alignItems="center">
-                    <Typography sx={{ fontSize: font.sm, color: palette.white, fontWeight: 900, flex: 1 }}>
+                    <Typography sx={{ fontSize: font.md, color: homePanelColors.text, fontWeight: 900, flex: 1 }}>
                       {mission.name}
                     </Typography>
-                    <Typography sx={{ fontSize: font.xs, color: palette.gray300, flexShrink: 0 }}>
+                    <Typography
+                      sx={{ fontSize: font.sm, color: homePanelColors.label, fontWeight: 700, flexShrink: 0 }}
+                    >
                       {mission.current}／{mission.target}
                     </Typography>
                   </Stack>
@@ -175,18 +233,22 @@ export default function MissionButton() {
                     variant="determinate"
                     value={Math.min(100, (mission.current / mission.target) * 100)}
                     sx={{
-                      mt: 0.75,
-                      height: 6,
-                      bgcolor: palette.brown900,
-                      '& .MuiLinearProgress-bar': { bgcolor: isClaimable ? palette.yellow : palette.green400 },
+                      mt: 1,
+                      height: 8,
+                      borderRadius: 999,
+                      bgcolor: homePanelColors.ground,
+                      '& .MuiLinearProgress-bar': {
+                        borderRadius: 999,
+                        bgcolor: isClaimable ? palette.gold700 : homePanelColors.band,
+                      },
                     }}
                   />
-                  <Typography sx={{ fontSize: font.xs, color: palette.gold300, mt: 0.75 }}>
+                  <Typography sx={{ fontSize: font.sm, color: homePanelColors.label, mt: 1 }}>
                     {locale.reward}：{mission.rewards.map(formatReward).join('、')}
                   </Typography>
                   {isClaimable && choiceReward && (
                     <Box sx={{ mt: 1 }}>
-                      <Typography sx={{ fontSize: font.xs, color: palette.gray300, mb: 0.5 }}>
+                      <Typography sx={{ fontSize: font.sm, color: homePanelColors.label, mb: 0.75 }}>
                         {locale.choiceLabel}
                       </Typography>
                       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
@@ -199,19 +261,10 @@ export default function MissionButton() {
                                 setSelectedItemIds((current) => ({ ...current, [mission.missionId]: choice.itemId }))
                               }
                               aria-pressed={isSelected}
-                              sx={{
-                                '&&': {
-                                  border: `2px solid ${isSelected ? palette.yellow : palette.gray600}`,
-                                  borderRadius: 0,
-                                  color: isSelected ? palette.black : palette.white,
-                                  bgcolor: isSelected ? palette.yellow : palette.black,
-                                  fontSize: font.xs,
-                                  fontWeight: 700,
-                                  px: 1,
-                                  py: 0.5,
-                                  minWidth: 0,
-                                },
-                              }}
+                              sx={[
+                                isSelected ? panelPrimaryButtonSx : panelOutlinedButtonSx,
+                                { '&&': { borderRadius: 999, fontSize: font.sm, px: 1.5, py: 0.5, minWidth: 0 } },
+                              ]}
                             >
                               {choice.name}
                             </Button>
@@ -225,23 +278,7 @@ export default function MissionButton() {
                       <Button
                         onClick={() => void handleClaim(mission)}
                         disabled={!canClaim}
-                        sx={{
-                          '&&': {
-                            minWidth: 80,
-                            border: `2px solid ${palette.white}`,
-                            borderRadius: 0,
-                            color: palette.black,
-                            bgcolor: palette.white,
-                            fontWeight: 900,
-                            fontSize: font.sm,
-                            py: 0.5,
-                          },
-                          '&&.Mui-disabled': {
-                            color: palette.gray600,
-                            bgcolor: palette.gray300,
-                            borderColor: palette.gray600,
-                          },
-                        }}
+                        sx={[panelPrimaryButtonSx, { '&&': { minWidth: 120, borderRadius: 999, fontSize: font.md } }]}
                       >
                         {claimingId === mission.missionId ? locale.claiming : locale.claim}
                       </Button>
@@ -252,21 +289,12 @@ export default function MissionButton() {
             })}
           </Stack>
 
-          <Box sx={{ borderTop: `1px solid ${palette.brown900}`, px: 3, py: 2, textAlign: 'center' }}>
+          <Box
+            sx={{ borderTop: `2px dotted ${homePanelColors.divider}`, px: 3, py: 2.5, mt: 'auto', textAlign: 'center' }}
+          >
             <Button
               onClick={() => setIsOpen(false)}
-              sx={{
-                '&&': {
-                  minWidth: 80,
-                  border: `2px solid ${palette.gray600}`,
-                  borderRadius: 0,
-                  color: palette.gray300,
-                  bgcolor: palette.black,
-                  fontWeight: 900,
-                  fontSize: font.sm,
-                  py: 0.75,
-                },
-              }}
+              sx={[panelOutlinedButtonSx, { '&&': { minWidth: 120, borderRadius: 999, fontSize: font.md } }]}
             >
               {locale.close}
             </Button>
