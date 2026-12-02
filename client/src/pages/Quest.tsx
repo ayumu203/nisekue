@@ -169,7 +169,7 @@ export default function Quest() {
     3,
     Math.floor((windowHeight - DESKTOP_STAGE_LIST_RESERVED_HEIGHT) / DESKTOP_STAGE_CARD_HEIGHT),
   )
-  // ヘッダーメニューで開いているグループ（強化・交流・その他のうち 1 つだけ）
+  // ヘッダーメニューで開いているグループ（育成・交流・その他のうち 1 つだけ）
   const [openMenuGroup, setOpenMenuGroup] = useState<HomeMenuGroupKey | null>(null)
   const [selectedStageId, setSelectedStageId] = useState<number | ''>('')
   const [mode, setMode] = useState<CreateQuestRoomRequest['mode']>('Solo')
@@ -1281,81 +1281,87 @@ export default function Quest() {
   ) : null
 
   const runContent =
-    showRunSection && currentRun ? (
-      isRunFinished ? (
-        <Box sx={{ width: '100%', maxWidth: 960, mx: 'auto' }}>
-          <GamePanel title={stageName ?? locale.stage} startAction={mobileHomeButton} disablePadding {...fitPanelProps}>
-            <QuestRunResultPanel
-              run={currentRun}
-              endlessBestFloor={player?.endlessBestFloor}
-              onLeaveFinishedRun={handleLeaveFinishedRun}
-              locale={locale}
-            />
-          </GamePanel>
-        </Box>
-      ) : isRunInProgress ? (
-        renderColumns(
-          <GamePanel
-            title={stageName ?? locale.stage}
-            action={
-              <Stack direction="row" alignItems="center">
-                {currentRun.floor.isEndless ? null : (
-                  <Chip
-                    size="small"
-                    label={`${locale.waitingParticipantsLabel}: ${currentRun.turn.waitingParticipantIds.length}`}
-                    sx={{
-                      mr: 1.5,
-                      color: palette.white,
-                      fontWeight: 700,
-                      backgroundColor: withAlpha(palette.white, 0.25),
-                    }}
-                  />
-                )}
-              </Stack>
-            }
-            startAction={mobileHomeButton}
-            disablePadding
-            {...panelProps}
-          >
-            <QuestBattleStatusPanel
-              run={currentRun}
-              battlefieldImagePath={
-                currentRunStage?.battlefieldImagePath ?? currentRoomStage?.battlefieldImagePath ?? null
-              }
-              selfParticipantId={selfParticipantId}
-              availableMoves={availableMoves}
-              selectedActionKind={selectedActionKind}
-              selectedMoveId={selectedMoveId}
-              selectedTargetRow={selectedTargetRow}
-              selectedTargetColumn={selectedTargetColumn}
-              canCapture={canCapture}
-              canSummonPet={canSummonPet}
-              canSubmitCurrentTurn={canSubmitCurrentTurn}
-              isCommandSubmitting={isCommandSubmitting}
-              onActionKindChange={setSelectedActionKind}
-              onMoveChange={setSelectedMoveId}
-              onTargetRowChange={setSelectedTargetRow}
-              onTargetColumnChange={setSelectedTargetColumn}
-              onSubmitCommand={handleSubmitCommand}
-              locale={locale}
-            />
-          </GamePanel>,
-          <GamePanel title={locale.messagePanelTitle} {...panelProps}>
-            <QuestLastTurnResultsPanel
-              run={currentRun}
-              chatMessage={chatMessage}
-              isChatSubmitting={isChatSubmitting}
-              canPostChat={selfParticipantId != null}
-              chatDisabledReason={isAnonymous ? locale.anonymousPostingRestricted : null}
-              onChatMessageChange={setChatMessage}
-              onSubmitChatMessage={handleSubmitChatMessage}
-              locale={locale}
-            />
-          </GamePanel>,
-          480,
-        )
-      ) : null
-    ) : null
+    showRunSection && currentRun
+      ? isRunFinished
+        ? // PC は画面の高さいっぱいに広げる（バトル画面と同じく grid で高さを決める）
+          renderColumns(
+            <GamePanel title={stageName ?? locale.stage} startAction={mobileHomeButton} disablePadding {...panelProps}>
+              <QuestRunResultPanel
+                run={currentRun}
+                battlefieldImagePath={
+                  currentRunStage?.battlefieldImagePath ?? currentRoomStage?.battlefieldImagePath ?? null
+                }
+                endlessBestFloor={player?.endlessBestFloor}
+                onLeaveFinishedRun={handleLeaveFinishedRun}
+                locale={locale}
+              />
+            </GamePanel>,
+            null,
+            0,
+          )
+        : isRunInProgress
+          ? renderColumns(
+              <GamePanel
+                title={stageName ?? locale.stage}
+                action={
+                  <Stack direction="row" alignItems="center">
+                    {currentRun.floor.isEndless ? null : (
+                      <Chip
+                        size="small"
+                        label={`${locale.waitingParticipantsLabel}: ${currentRun.turn.waitingParticipantIds.length}`}
+                        sx={{
+                          mr: 1.5,
+                          color: palette.white,
+                          fontWeight: 700,
+                          backgroundColor: withAlpha(palette.white, 0.25),
+                        }}
+                      />
+                    )}
+                  </Stack>
+                }
+                startAction={mobileHomeButton}
+                disablePadding
+                {...panelProps}
+              >
+                <QuestBattleStatusPanel
+                  run={currentRun}
+                  battlefieldImagePath={
+                    currentRunStage?.battlefieldImagePath ?? currentRoomStage?.battlefieldImagePath ?? null
+                  }
+                  selfParticipantId={selfParticipantId}
+                  availableMoves={availableMoves}
+                  selectedActionKind={selectedActionKind}
+                  selectedMoveId={selectedMoveId}
+                  selectedTargetRow={selectedTargetRow}
+                  selectedTargetColumn={selectedTargetColumn}
+                  canCapture={canCapture}
+                  canSummonPet={canSummonPet}
+                  canSubmitCurrentTurn={canSubmitCurrentTurn}
+                  isCommandSubmitting={isCommandSubmitting}
+                  onActionKindChange={setSelectedActionKind}
+                  onMoveChange={setSelectedMoveId}
+                  onTargetRowChange={setSelectedTargetRow}
+                  onTargetColumnChange={setSelectedTargetColumn}
+                  onSubmitCommand={handleSubmitCommand}
+                  locale={locale}
+                />
+              </GamePanel>,
+              <GamePanel title={locale.messagePanelTitle} {...panelProps}>
+                <QuestLastTurnResultsPanel
+                  run={currentRun}
+                  chatMessage={chatMessage}
+                  isChatSubmitting={isChatSubmitting}
+                  canPostChat={selfParticipantId != null}
+                  chatDisabledReason={isAnonymous ? locale.anonymousPostingRestricted : null}
+                  onChatMessageChange={setChatMessage}
+                  onSubmitChatMessage={handleSubmitChatMessage}
+                  locale={locale}
+                />
+              </GamePanel>,
+              480,
+            )
+          : null
+      : null
 
   const alerts = (
     <>

@@ -36,7 +36,7 @@ import AnnouncementList from '@/components/common/AnnouncementList'
 import GamePanel from '@/components/common/GamePanel'
 import HomeStatusPanel from '@/components/home/HomeStatusPanel'
 import { GearIcon } from '@/components/home/StatusIcons'
-import { HomeIcon, SwapIcon } from '@/components/home/HomeIcons'
+import { ChevronDownIcon, HomeIcon, SwapIcon } from '@/components/home/HomeIcons'
 import HomeHeaderMenu from '@/components/home/HomeHeaderMenu'
 import HomeMenuList from '@/components/home/HomeMenuList'
 import { buildHomeMenu, getTutorialOpenGroup, type HomeMenuGroupKey } from '@/components/home/homeMenu'
@@ -76,7 +76,9 @@ function Home() {
   }
   const [chatTab, setChatTab] = useState<'personal' | 'global'>('global')
   const [globalChatPage, setGlobalChatPage] = useState(1)
-  // メニューで開いているグループ（強化・交流・その他のうち 1 つだけ）
+  // スマホでチャットを閉じているか（閉じると下のお知らせまでスクロールせずに届く）
+  const [isMobileChatCollapsed, setIsMobileChatCollapsed] = useState(false)
+  // メニューで開いているグループ（育成・交流・その他のうち 1 つだけ）
   const [openMenuGroup, setOpenMenuGroup] = useState<HomeMenuGroupKey | null>(null)
   const theme = useTheme()
   // 最初の描画から正しい側を出す（チュートリアルのスポットライトが最初に測った要素を使い続けるため）
@@ -378,14 +380,33 @@ function Home() {
       fillHeight={fillHeight}
       title={chatTab === 'personal' ? locale.chatTabPersonal : locale.chatTabGlobal}
       aria-label={locale.chatTitle}
+      collapsed={!fillHeight && isMobileChatCollapsed}
       action={
-        <IconButton
-          aria-label={chatTab === 'personal' ? locale.chatSwitchToGlobal : locale.chatSwitchToPersonal}
-          onClick={() => setChatTab(chatTab === 'personal' ? 'global' : 'personal')}
-          sx={{ width: 44, height: 44, borderRadius: 0, color: palette.white }}
-        >
-          <SwapIcon sx={{ fontSize: font.xxl }} />
-        </IconButton>
+        <>
+          <IconButton
+            aria-label={chatTab === 'personal' ? locale.chatSwitchToGlobal : locale.chatSwitchToPersonal}
+            onClick={() => {
+              setChatTab(chatTab === 'personal' ? 'global' : 'personal')
+              setIsMobileChatCollapsed(false)
+            }}
+            sx={{ width: 44, height: 44, borderRadius: 0, color: palette.white }}
+          >
+            <SwapIcon sx={{ fontSize: font.xxl }} />
+          </IconButton>
+          {/* スマホだけ：チャットを閉じて、下のお知らせまでスクロールせずに届くようにする */}
+          {fillHeight ? null : (
+            <IconButton
+              aria-label={isMobileChatCollapsed ? locale.chatExpand : locale.chatCollapse}
+              aria-expanded={!isMobileChatCollapsed}
+              onClick={() => setIsMobileChatCollapsed((collapsed) => !collapsed)}
+              sx={{ width: 44, height: 44, borderRadius: 0, color: palette.white }}
+            >
+              <ChevronDownIcon
+                sx={{ fontSize: font.xxl, transform: isMobileChatCollapsed ? 'none' : 'rotate(180deg)' }}
+              />
+            </IconButton>
+          )}
+        </>
       }
     >
       {chatTab === 'personal' ? personalChatContent : globalChatContent}

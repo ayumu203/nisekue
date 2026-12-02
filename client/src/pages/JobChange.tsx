@@ -141,7 +141,7 @@ export default function JobChange() {
   const roadmapTabId = tutorialStep === 'job-change-roadmap' ? 'tutorial-roadmap-tab' : undefined
   const tabLabels = [locale.title, locale.roadmapTab]
 
-  // PC のヘッダーメニュー。先頭に「ホーム」を足し、今いる転職を含む「強化」を帯の色で示す
+  // PC のヘッダーメニュー。先頭に「ホーム」を足し、今いる転職を含む「育成」を帯の色で示す
   const homeMenu = buildHomeMenu({
     userId,
     tutorialStep: null,

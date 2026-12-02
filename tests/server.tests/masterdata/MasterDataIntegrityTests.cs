@@ -26,6 +26,7 @@ public class MasterDataIntegrityTests
         {
             ["move_master.csv / move_effects.csv"] = () => new CsvMoveRepository(),
             ["job_moves.csv"] = () => new CsvJobMoveLearningRuleRepository(),
+            ["move_visual_effect_settings.csv / move_visual_effects.csv"] = () => new CsvMoveVisualEffectRepository(),
             ["combat_index_rank_thresholds.csv"] = () => new CsvCombatIndexRankThresholdRepository(),
             ["combat_index_weights.csv"] = () => new CsvCombatIndexWeightRepository(),
             ["equipment_master.csv"] = () => new CsvEquipmentRepository(),
@@ -59,6 +60,20 @@ public class MasterDataIntegrityTests
         }
 
         failures.Should().BeEmpty("全てのマスタデータが読み込めること");
+    }
+
+    [Fact]
+    public async Task MoveVisualEffects_WithCurrentResources_ReferenceExistingMoves()
+    {
+        var moveIds = (await new CsvMoveRepository().GetAllMovesAsync()).Select(x => x.Id.Id).ToHashSet();
+        var effects = await new CsvMoveVisualEffectRepository().GetAllAsync();
+
+        var missingMoves = effects
+            .Where(effect => !moveIds.Contains(effect.MoveId.Id))
+            .Select(effect => $"move_visual_effects.csv: move_id={effect.MoveId.Id}")
+            .ToList();
+
+        missingMoves.Should().BeEmpty("技エフェクトの move_id は move_master.csv にある技を指すこと");
     }
 
     [Fact]
