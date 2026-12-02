@@ -116,17 +116,32 @@ public class LoginBonusServiceTests
         var status = await service.GetStatusAsync(playerId);
         var result = await service.ClaimAsync(playerId, 2, 3053, Now);
 
-        status!.PendingRewards.Single().Choices.Select(x => x.ItemId).Should().Equal(3052, 3053);
+        // ランク 2 の証はすべて選べる。前提を満たす戦士系の証が先に並ぶ
+        var choiceIds = status!.PendingRewards.Single().Choices.Select(x => x.ItemId).ToArray();
+        choiceIds.Should().HaveCount(11);
+        choiceIds.Take(2).Should().Equal(3052, 3053);
         result.Rewards.Should().ContainSingle().Which.Name.Should().Be("ソードマスターの証");
     }
 
     [Fact]
-    public async Task ClaimAsync_ChangeJobItemNotInChoices_Throws()
+    public async Task ClaimAsync_ChangeJobItemWithoutPrerequisite_GrantsSelectedItem()
     {
         var databaseName = NewDatabaseName();
         var playerId = await SeedPlayerAsync(databaseName, loginDayCount: 2, claimedDay: 1, masteredJobs: [Job.Warrior]);
 
-        var act = () => CreateService(databaseName).ClaimAsync(playerId, 2, 3056, Now);
+        var result = await CreateService(databaseName).ClaimAsync(playerId, 2, 3056, Now);
+
+        result.Rewards.Should().ContainSingle().Which.Name.Should().Be("火魔導の証");
+    }
+
+    [Fact]
+    public async Task ClaimAsync_ChangeJobItemOfOtherRank_Throws()
+    {
+        var databaseName = NewDatabaseName();
+        var playerId = await SeedPlayerAsync(databaseName, loginDayCount: 2, claimedDay: 1, masteredJobs: [Job.Warrior]);
+
+        // 2 日目はランク 2 の証。ランク 3 の覇道の証は選べない
+        var act = () => CreateService(databaseName).ClaimAsync(playerId, 2, 3063, Now);
 
         await act.Should().ThrowAsync<DomainException>();
     }

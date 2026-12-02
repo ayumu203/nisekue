@@ -4,7 +4,8 @@ namespace server.application.reward;
 
 /// <summary>
 /// 報酬の転職アイテム（証）で選べるものを決める。
-/// 指定したランクの証のうち、マスター済みジョブで条件を満たすもの。1 つもなければ、そのランクの証すべて。
+/// 指定したランクの証すべて。前提のジョブをマスターしていなくても受け取れる（転職するときに前提が要る）。
+/// マスター済みジョブで前提を満たす証を先に並べる。
 /// </summary>
 public sealed class ChangeJobItemChoiceResolver(IItemRepository itemRepository, IJobRoadmapRankRepository jobRoadmapRankRepository)
 {
@@ -13,15 +14,11 @@ public sealed class ChangeJobItemChoiceResolver(IItemRepository itemRepository, 
         ArgumentNullException.ThrowIfNull(masteredJobs);
 
         var items = await itemRepository.GetAllAsync();
-        var candidates = items
+        return items
             .Where(x => x.EffectType == ItemEffectType.ChangeJob && x.ChangeJobTo is not null)
             .Where(x => jobRoadmapRankRepository.GetRank(x.ChangeJobTo!.Value) == jobRank)
-            .OrderBy(x => x.Id.Value)
+            .OrderByDescending(x => x.RequiredMasterJobs.All(masteredJobs.Contains))
+            .ThenBy(x => x.Id.Value)
             .ToArray();
-        var usable = candidates
-            .Where(x => x.RequiredMasterJobs.All(masteredJobs.Contains))
-            .ToArray();
-
-        return usable.Length > 0 ? usable : candidates;
     }
 }
