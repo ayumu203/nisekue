@@ -67,7 +67,7 @@ internal static class LoginBonusEndpoints
         return app;
     }
 
-    internal static object ToRewardResponse(LoginBonusRewardView reward) => new
+    internal static object ToRewardResponse(RewardView reward) => new
     {
         type = reward.Type.ToString(),
         id = reward.Id,

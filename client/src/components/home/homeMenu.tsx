@@ -23,7 +23,7 @@ import {
 import { SignOutIcon } from '@/components/home/StatusIcons'
 import { setTutorialStep, type TutorialStep } from '@/lib/tutorial'
 
-const SURVEY_URL =
+export const SURVEY_URL =
   'https://docs.google.com/forms/d/e/1FAIpQLScQGhSmvuy99jOyKKvHIYtKcbZOGpYucamzrza5CRKezS054A/viewform?usp=dialog'
 const REPORT_URL =
   'https://docs.google.com/forms/d/e/1FAIpQLSduEn4lqqHBp4zuaXKehG3w4DQBXWmp2GdkMNU1tqO5_VAQUw/viewform?usp=publish-editor'

@@ -177,9 +177,7 @@ public class LoginBonusServiceTests
             new TestDbContextFactory(databaseName),
             new PlayerForUpdateLockService(),
             CsvLoginBonusRewardRepositoryTests.CreateDefault(),
-            new ChangeJobItemChoiceResolver(items, ranks),
-            items,
-            equipments,
+            new RewardResolver(items, equipments, new ChangeJobItemChoiceResolver(items, ranks)),
             new PlayerRewardGranter(items, equipments),
             new MemoryCache(new MemoryCacheOptions()));
     }
