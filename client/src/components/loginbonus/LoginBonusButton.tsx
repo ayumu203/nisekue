@@ -15,6 +15,7 @@ import {
 } from '@mui/material'
 import { homePanelColors, panelOutlinedButtonSx, panelPrimaryButtonSx } from '@/constants/styles'
 import { claimLoginBonus, getLoginBonusStatus } from '@/api/loginBonus'
+import HomeNavIconButton from '@/components/common/HomeNavIconButton'
 import { useAuth } from '@/contexts/useAuth'
 import { useNotify } from '@/contexts/useNotify'
 import { loginBonusSWRKey } from '@/lib/loginBonus'
@@ -22,6 +23,7 @@ import { formatReward } from '@/lib/rewardText'
 import RewardIcon from '@/components/loginbonus/RewardIcon'
 import { font, palette, withAlpha } from '@/theme/tokens'
 import { resolvePublicAssetPath } from '@/lib/assets'
+import homeLocale from '../../../locale/home/Home.json'
 import locale from '../../../locale/login-bonus/LoginBonus.json'
 import { getGuidePortraitPlacement, TUTORIAL_GUIDES, type TutorialGuideId } from '@/components/common/tutorialGuides'
 import ChangeJobItemChoiceList from '@/components/loginbonus/ChangeJobItemChoiceList'
@@ -223,7 +225,22 @@ export default function LoginBonusButton({ autoOpen = false, variant = 'header' 
         }}
       >
         <DialogContent sx={{ p: 0, display: 'flex', flexDirection: 'column' }}>
-          <Box sx={{ bgcolor: homePanelColors.band, color: palette.white, px: 3, py: 1.5, textAlign: 'center' }}>
+          <Box
+            sx={{
+              position: 'relative',
+              bgcolor: homePanelColors.band,
+              color: palette.white,
+              px: 3,
+              py: 1.5,
+              textAlign: 'center',
+            }}
+          >
+            {/* スマホは全画面で開くので、ほかの画面と同じくホームへ戻るボタンを左上に置く（押すと閉じる） */}
+            {fullScreen && (
+              <Box sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }}>
+                <HomeNavIconButton ariaLabel={homeLocale.backToHome} onClick={() => setIsOpen(false)} />
+              </Box>
+            )}
             <Typography fontWeight={900} sx={{ fontSize: { xs: font.xl, sm: font.xxl } }}>
               {locale.title}
             </Typography>
