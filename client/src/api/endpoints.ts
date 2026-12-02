@@ -4,6 +4,7 @@ import {
   debugChangeJobRequestSchema,
   debugChangeJobResponseSchema,
   debugCompleteTreasureMapResponseSchema,
+  debugAdvanceLoginDayResponseSchema,
   debugEquipmentListResponseSchema,
   debugGrantEquipmentRequestSchema,
   debugGrantEquipmentResponseSchema,
@@ -875,6 +876,16 @@ export const endpoints = {
     },
     resetCooldowns: {
       path: '/debug/player/cooldowns/reset',
+      method: 'POST',
+      responseSchema: debugNoContentSchema,
+    },
+    advanceLoginDay: {
+      path: '/debug/player/login-day/advance',
+      method: 'POST',
+      responseSchema: debugAdvanceLoginDayResponseSchema,
+    },
+    resetLoginBonus: {
+      path: '/debug/player/login-bonus/reset',
       method: 'POST',
       responseSchema: debugNoContentSchema,
     },

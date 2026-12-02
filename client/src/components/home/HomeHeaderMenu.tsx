@@ -225,9 +225,10 @@ export default function HomeHeaderMenu({
             )
           })}
         </Box>
+        {/* ホームなどのメニューと同じく、バーの高さいっぱいに置く */}
+        <LoginBonusButton autoOpen={loginBonusAutoOpen} />
+        <MissionButton />
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2 }}>
-          <LoginBonusButton autoOpen={loginBonusAutoOpen} />
-          <MissionButton />
           <IconButton
             id={gearIconId}
             component={Link}

@@ -43,7 +43,7 @@ export default function LoginBonusButton({ autoOpen = false }: LoginBonusButtonP
   const [isClaiming, setIsClaiming] = useState(false)
   const [autoOpenedKey, setAutoOpenedKey] = useState<string | null>(null)
 
-  const { data, mutate } = useSWR(userId && accessToken ? loginBonusSWRKey(userId) : null, () =>
+  const { data, error, isLoading, mutate } = useSWR(userId && accessToken ? loginBonusSWRKey(userId) : null, () =>
     getLoginBonusStatus(accessToken ?? ''),
   )
 
@@ -98,16 +98,21 @@ export default function LoginBonusButton({ autoOpen = false }: LoginBonusButtonP
         sx={{
           '&&': {
             position: 'relative',
-            height: 44,
-            px: 1.5,
-            border: `2px solid ${palette.white}`,
+            alignSelf: 'stretch',
+            minHeight: 56,
+            px: 2.5,
             borderRadius: 0,
-            bgcolor: withAlpha(palette.brown500, 0.9),
-            color: palette.white,
-            fontWeight: 900,
-            fontSize: font.xs,
+            borderLeft: `1px solid ${withAlpha(palette.brown900, 0.25)}`,
+            bgcolor: palette.blue300,
+            color: palette.blue900,
+            fontWeight: 700,
+            fontSize: font.sm,
             whiteSpace: 'nowrap',
             boxShadow: 'none',
+            transition: 'none',
+          },
+          '& .MuiTouchRipple-root': {
+            display: 'none',
           },
         }}
       >
@@ -117,8 +122,8 @@ export default function LoginBonusButton({ autoOpen = false }: LoginBonusButtonP
             component="span"
             sx={{
               position: 'absolute',
-              top: -4,
-              right: -4,
+              top: 6,
+              right: 6,
               width: 12,
               height: 12,
               borderRadius: '50%',
@@ -196,7 +201,11 @@ export default function LoginBonusButton({ autoOpen = false }: LoginBonusButtonP
           )}
 
           <Box sx={{ borderTop: `1px solid ${palette.brown900}`, px: 3, py: 2 }}>
-            {pendingDay === null ? (
+            {!data ? (
+              <Typography sx={{ fontSize: font.sm, color: palette.gray300, textAlign: 'center' }}>
+                {isLoading ? locale.loading : error instanceof Error ? error.message : locale.loadError}
+              </Typography>
+            ) : pendingDay === null ? (
               <Typography sx={{ fontSize: font.sm, color: palette.gray300, textAlign: 'center' }}>
                 {locale.noPending}
               </Typography>

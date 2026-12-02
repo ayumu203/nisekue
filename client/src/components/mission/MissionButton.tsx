@@ -9,19 +9,25 @@ import type { Mission } from '@/schema/mission'
 import { font, palette, withAlpha } from '@/theme/tokens'
 import locale from '../../../locale/mission/Mission.json'
 
+// ログインボーナスと同じく、バーの高さいっぱいに置く
 const headerButtonSx = {
   '&&': {
     position: 'relative',
-    height: 44,
-    px: 1.5,
-    border: `2px solid ${palette.white}`,
+    alignSelf: 'stretch',
+    minHeight: 56,
+    px: 2.5,
     borderRadius: 0,
+    borderLeft: `1px solid ${withAlpha(palette.brown900, 0.25)}`,
     bgcolor: withAlpha(palette.brown500, 0.9),
     color: palette.white,
-    fontWeight: 900,
-    fontSize: font.xs,
+    fontWeight: 700,
+    fontSize: font.sm,
     whiteSpace: 'nowrap',
     boxShadow: 'none',
+    transition: 'none',
+  },
+  '& .MuiTouchRipple-root': {
+    display: 'none',
   },
 } as const
 
@@ -96,8 +102,8 @@ export default function MissionButton() {
             component="span"
             sx={{
               position: 'absolute',
-              top: -8,
-              right: -8,
+              top: 4,
+              right: 4,
               minWidth: 20,
               height: 20,
               px: 0.5,
