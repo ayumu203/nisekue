@@ -274,10 +274,12 @@ export default function LoginBonusButton({ autoOpen = false, variant = 'header' 
               >
                 <Typography
                   sx={{
-                    fontSize: font.md,
+                    fontSize: { xs: font.sm, sm: font.md },
                     color: homePanelColors.text,
                     fontWeight: 700,
                     lineHeight: 1.6,
+                    // セリフは文の区切りで改行してある（1 行 15 文字まで）
+                    whiteSpace: 'pre-line',
                   }}
                 >
                   {hostMessage}
