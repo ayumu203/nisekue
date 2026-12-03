@@ -106,6 +106,30 @@ public class MissionServiceTests
         result.Gold.Should().Be(5000);
     }
 
+    [Fact]
+    public async Task ClaimAsync_GoldMissionWithInventoryOverCapacity_AddsGold()
+    {
+        var databaseName = NewDatabaseName();
+        var playerId = await SeedPlayerAsync(databaseName, questChallengeCount: 1, gold: 10, fillInventory: PlayerRewardGranter.ItemCapacity + 1);
+
+        var result = await CreateService(databaseName).ClaimAsync(playerId, 1, null, Now);
+
+        result.Gold.Should().Be(1010);
+    }
+
+    [Fact]
+    public async Task ClaimAsync_NewItemMissionWithInventoryFull_ThrowsAndKeepsUnclaimed()
+    {
+        var databaseName = NewDatabaseName();
+        var playerId = await SeedPlayerAsync(databaseName, steps: MissionStepFlags.SurveyAnswered, fillInventory: PlayerRewardGranter.ItemCapacity);
+
+        var act = () => CreateService(databaseName).ClaimAsync(playerId, 28, null, Now);
+
+        await act.Should().ThrowAsync<DomainException>().WithMessage(PlayerRewardGranter.CapacityShortageMessage);
+        await using var verify = CreateDbContext(databaseName);
+        (await verify.Players.SingleAsync()).MissionClaimedFlags.Should().Be(0);
+    }
+
     private static MissionService CreateService(string databaseName)
     {
         var items = new CsvItemRepository();
@@ -125,7 +149,8 @@ public class MissionServiceTests
         int questChallengeCount = 0,
         int gold = 0,
         MissionStepFlags steps = MissionStepFlags.None,
-        Job[]? masteredJobs = null)
+        Job[]? masteredJobs = null,
+        int fillInventory = 0)
     {
         var id = Guid.NewGuid();
         await using var context = CreateDbContext(databaseName);
@@ -142,6 +167,11 @@ public class MissionServiceTests
         foreach (var job in masteredJobs ?? [])
         {
             context.PlayerMasterJobs.Add(new PlayerMasterJobEntity { PlayerId = id, Job = job, MasteredAt = Now });
+        }
+
+        for (var i = 0; i < fillInventory; i++)
+        {
+            context.PlayerItemStacks.Add(new PlayerItemStackEntity { Id = Guid.NewGuid(), PlayerId = id, ItemId = 3001 + i, Quantity = 1, UpdatedAt = Now });
         }
 
         await context.SaveChangesAsync();

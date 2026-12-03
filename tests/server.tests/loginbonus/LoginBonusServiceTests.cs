@@ -183,6 +183,20 @@ public class LoginBonusServiceTests
         (await verify.Players.SingleAsync()).LoginBonusClaimedDay.Should().Be(0);
     }
 
+    [Fact]
+    public async Task ClaimAsync_GoldDayWithInventoryOverCapacity_AddsGold()
+    {
+        var databaseName = NewDatabaseName();
+        var playerId = await SeedPlayerAsync(databaseName, loginDayCount: 5, claimedDay: 4, gold: 10, fillInventory: PlayerRewardGranter.ItemCapacity + 1);
+
+        await CreateService(databaseName).ClaimAsync(playerId, 5, null, Now);
+
+        await using var verify = CreateDbContext(databaseName);
+        var entity = await verify.Players.SingleAsync();
+        entity.Gold.Should().Be(50010);
+        entity.LoginBonusClaimedDay.Should().Be(5);
+    }
+
     private static LoginBonusService CreateService(string databaseName)
     {
         var items = new CsvItemRepository();
