@@ -136,7 +136,7 @@ internal static class ItemEndpoints
             {
                 if (!item.CanUse(player))
                 {
-                    throw new DomainException("このアイテムを使用する条件を満たしていません。");
+                    throw new DomainException(GetCannotUseMessage(item, player));
                 }
 
                 try
@@ -700,6 +700,21 @@ internal static class ItemEndpoints
                     speed = item.StatusBonusPercent.SpeedPercent
                 }
         };
+    }
+
+    private static string GetCannotUseMessage(Item item, Player player)
+    {
+        if (item.EffectType != ItemEffectType.ChangeJob)
+        {
+            return "このアイテムを使用する条件を満たしていません。";
+        }
+
+        if (item.RequiredLevel is not null && player.Level < item.RequiredLevel.Value)
+        {
+            return $"このアイテムの転職にはレベル{item.RequiredLevel.Value}が必要です。";
+        }
+
+        return "このアイテムの転職に必要な職業をマスターしていません。";
     }
 
     private static async Task<bool> IsTreasureMapItemAsync(ItemId itemId, ITreasureMapRepository treasureMapRepository)
