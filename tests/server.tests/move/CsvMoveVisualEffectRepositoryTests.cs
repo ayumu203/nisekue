@@ -23,6 +23,11 @@ public class CsvMoveVisualEffectRepositoryTests
         settings.DefaultSizePercent.Should().Be(120);
         settings.StepDistancePx.Should().Be(14);
         settings.HopHeightPx.Should().Be(8);
+        settings.ChargeLeadMs.Should().Be(500);
+        settings.DivineTintPercent.Should().Be(40);
+        settings.OminousTintPercent.Should().Be(62);
+        settings.ScreenFlashMs.Should().Be(200);
+        settings.ScreenShakePx.Should().Be(6);
     }
 
     [Fact]
@@ -56,6 +61,50 @@ public class CsvMoveVisualEffectRepositoryTests
         taunt.TargetMotion.Should().BeNull();
     }
 
+    [Fact]
+    public async Task GetAllAsync_WhenRowHasNoChargeScreenOrSize_ReturnsNulls()
+    {
+        var repository = new CsvMoveVisualEffectRepository();
+
+        var effects = await repository.GetAllAsync();
+        var slash = effects.Single(x => x.MoveId.Id == 102);
+
+        slash.ChargeSprite.Should().BeNull();
+        slash.ScreenEffect.Should().BeNull();
+        slash.SizeScalePercent.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GetAllAsync_WhenRowHasChargeScreenAndSize_ReturnsThem()
+    {
+        var repository = new CsvMoveVisualEffectRepository();
+
+        var effects = await repository.GetAllAsync();
+        var meteor = effects.Single(x => x.MoveId.Id == 208);
+
+        meteor.FrameCount.Should().Be(8);
+        meteor.ChargeSprite.Should().NotBeNull();
+        meteor.ChargeSprite!.FileName.Should().Be("208-charge.png");
+        meteor.ChargeSprite.Anchor.Should().Be(MoveVisualEffectAnchor.Ground);
+        meteor.ScreenEffect.Should().Be(MoveVisualEffectScreenEffect.OminousShake);
+        meteor.SizeScalePercent.Should().Be(125);
+    }
+
+    [Fact]
+    public void MoveVisualEffect_WhenSizeScalePercentIsZero_Throws()
+    {
+        var act = () => new MoveVisualEffect(
+            new MoveId(208),
+            [new MoveVisualEffectSprite("208.png", MoveVisualEffectAnchor.Center)],
+            8,
+            MoveVisualEffectCasterMotion.Hop,
+            null,
+            0,
+            sizeScalePercent: 0);
+
+        act.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
     [Theory]
     [InlineData("../secret.png")]
     [InlineData("effect.gif")]
@@ -84,7 +133,15 @@ public class CsvMoveVisualEffectRepositoryTests
     [Fact]
     public void MoveVisualEffectSettings_WhenFrameMsIsZero_Throws()
     {
-        var act = () => new MoveVisualEffectSettings(0, 300, 150, 200, 90, 120, 14, 8);
+        var act = () => new MoveVisualEffectSettings(0, 300, 150, 200, 90, 120, 14, 8, 500, 40, 62, 200, 6);
+
+        act.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    [Fact]
+    public void MoveVisualEffectSettings_WhenTintPercentIsOver100_Throws()
+    {
+        var act = () => new MoveVisualEffectSettings(100, 300, 150, 200, 90, 120, 14, 8, 500, 101, 62, 200, 6);
 
         act.Should().Throw<ArgumentOutOfRangeException>();
     }

@@ -68,6 +68,7 @@ export const getQuestStagesResponseSchema = z.array(questStageSummarySchema)
 export const questMoveVisualEffectAnchorSchema = z.enum(['Center', 'Ground', 'Overhead', 'Front'])
 export const questMoveVisualEffectCasterMotionSchema = z.enum(['Step', 'Hop'])
 export const questMoveVisualEffectTargetMotionSchema = z.enum(['Shake', 'ShakeStrong', 'Twitch'])
+export const questMoveVisualEffectScreenEffectSchema = z.enum(['Divine', 'DivineShake', 'Ominous', 'OminousShake'])
 
 export const questMoveVisualEffectSettingsSchema = z.object({
   frameMs: z.number().int().positive(),
@@ -78,6 +79,11 @@ export const questMoveVisualEffectSettingsSchema = z.object({
   defaultSizePercent: z.number().int().positive(),
   stepDistancePx: z.number().int().nonnegative(),
   hopHeightPx: z.number().int().nonnegative(),
+  chargeLeadMs: z.number().int().nonnegative(),
+  divineTintPercent: z.number().int().min(0).max(100),
+  ominousTintPercent: z.number().int().min(0).max(100),
+  screenFlashMs: z.number().int().nonnegative(),
+  screenShakePx: z.number().int().nonnegative(),
 })
 
 export const questMoveVisualEffectSchema = z.object({
@@ -94,6 +100,12 @@ export const questMoveVisualEffectSchema = z.object({
   casterMotion: questMoveVisualEffectCasterMotionSchema,
   targetMotion: questMoveVisualEffectTargetMotionSchema.nullable(),
   staggerMs: z.number().int().nonnegative(),
+  /** 技の前に使用者の足元に出す「ため」の絵（4 次職） */
+  chargeSpriteFileName: z.string().min(1).nullable(),
+  /** 画面全体の演出（4 次職） */
+  screenEffect: questMoveVisualEffectScreenEffectSchema.nullable(),
+  /** 絵を大きくする倍率（%、100 で等倍） */
+  sizeScalePercent: z.number().int().positive().nullable(),
 })
 
 export const getQuestMoveVisualEffectsResponseSchema = z.object({

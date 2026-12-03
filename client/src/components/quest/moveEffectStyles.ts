@@ -3,6 +3,7 @@ import {
   type ActiveMoveEffect,
   getMoveEffectSpriteDurationMs,
   type MoveEffectMotion,
+  type MoveEffectScreen,
   type MoveEffectSettings,
 } from '@/components/quest/moveEffects'
 
@@ -88,6 +89,38 @@ export function getMoveEffectMotionSx(effect: ActiveMoveEffect | null | undefine
     '--move-effect-step': `${effect.settings.stepDistancePx}px`,
     '--move-effect-hop': `${effect.settings.hopHeightPx}px`,
     animation: `${motion.name} ${motion.durationMs}ms ease ${effect.motion.delayMs}ms ${motion.iterations}`,
+    ...reducedMotionSx,
+  }
+}
+
+// --move-effect-screen-shake：画面が揺れる幅（スプレッドシートの値）
+// 続けて揺らすときに始め直せるよう、同じ動きを 2 つ用意して段ごとに入れ替える
+const screenShakeFrames = `
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(calc(-1 * var(--move-effect-screen-shake)), calc(0.5 * var(--move-effect-screen-shake))); }
+  40% { transform: translate(var(--move-effect-screen-shake), calc(-0.5 * var(--move-effect-screen-shake))); }
+  60% { transform: translate(calc(-0.66 * var(--move-effect-screen-shake)), 0); }
+  80% { transform: translate(calc(0.5 * var(--move-effect-screen-shake)), 0); }
+`
+// 中身が同じだと同じ名前になって始め直せないので、2 つ目は 1% の行を足して別の keyframes にする
+const screenShakes = [
+  keyframes`
+    ${screenShakeFrames}
+  `,
+  keyframes`
+    ${screenShakeFrames}
+    1% { transform: translate(0, 0); }
+  `,
+]
+
+/** 戦場全体を揺らす動き（戦場の枠に付ける） */
+export function getMoveScreenShakeSx(screen: MoveEffectScreen | null) {
+  if (screen == null || !screen.shake) {
+    return {}
+  }
+  return {
+    '--move-effect-screen-shake': `${screen.settings.screenShakePx}px`,
+    animation: `${screenShakes[screen.parity]} 500ms ease ${screen.hitOffsetMs}ms 1`,
     ...reducedMotionSx,
   }
 }

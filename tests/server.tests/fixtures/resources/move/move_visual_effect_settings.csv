@@ -1,2 +1,2 @@
-frame_ms,last_frame_ms,action_gap_ms,hit_delay_ms,ally_size_percent,default_size_percent,step_distance_px,hop_height_px
-100,300,150,200,90,120,14,8
+frame_ms,last_frame_ms,action_gap_ms,hit_delay_ms,ally_size_percent,default_size_percent,step_distance_px,hop_height_px,charge_lead_ms,divine_tint_percent,ominous_tint_percent,screen_flash_ms,screen_shake_px
+100,300,150,200,90,120,14,8,500,40,62,200,6

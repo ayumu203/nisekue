@@ -21,7 +21,8 @@ import useSWR from 'swr'
 import { getQuestMoveVisualEffects } from '@/api/quest'
 import { useAuth } from '@/contexts/useAuth'
 import QuestMoveEffectOverlay from '@/components/quest/QuestMoveEffectOverlay'
-import { getMoveEffectMotionSx } from '@/components/quest/moveEffectStyles'
+import QuestMoveScreenEffect from '@/components/quest/QuestMoveScreenEffect'
+import { getMoveEffectMotionSx, getMoveScreenShakeSx } from '@/components/quest/moveEffectStyles'
 import { type ActiveMoveEffect, moveEffectEnemyKey, moveEffectParticipantKey } from '@/components/quest/moveEffects'
 import { greenOutlinedInputSx, playerHpBarSx, softGreenButtonSx } from '@/constants/styles'
 import { resolveCharacterAssetPath, resolvePublicAssetPath } from '@/lib/assets'
@@ -509,6 +510,7 @@ export default function QuestBattleStatusPanel({
     effects: moveEffects,
     resolveDisplayState,
     resolveForwardState,
+    screen: moveScreenEffect,
     isPlaying: isMoveEffectPlaying,
   } = useQuestMoveEffects(run.lastTurnResults, moveEffectConfig ?? null)
   // ターンが始まる前の敵の並びを覚えておく。フロアをクリアすると敵が次のフロアの敵に入れ替わるので、
@@ -794,6 +796,7 @@ export default function QuestBattleStatusPanel({
             flex: 1,
             minHeight: { xs: 500, sm: 575, md: 620 },
             backgroundColor: palette.gray300,
+            ...getMoveScreenShakeSx(moveScreenEffect),
           }}
         >
           <Box
@@ -874,6 +877,8 @@ export default function QuestBattleStatusPanel({
               zIndex: 1,
             }}
           />
+
+          <QuestMoveScreenEffect screen={moveScreenEffect} />
 
           {deployedPets.map((pet) => {
             const position = allyPositions[pet.position.row][pet.position.column]
