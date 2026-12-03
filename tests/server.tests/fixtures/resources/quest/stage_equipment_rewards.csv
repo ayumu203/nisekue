@@ -1,12 +1,12 @@
 stage_id,equipment_id,weight,is_miss
-1,,25,true
+1,,70,true
 1,1001,5,false
 1,1002,5,false
 1,1003,5,false
 1,2001,5,false
 1,2002,5,false
 1,2009,5,false
-2,,20,true
+2,,98,true
 2,1004,5,false
 2,1005,5,false
 2,1006,5,false
@@ -19,7 +19,7 @@ stage_id,equipment_id,weight,is_miss
 2,2001,2,false
 2,2002,2,false
 2,2009,2,false
-3,,18,true
+3,,98,true
 3,1007,5,false
 3,1101,5,false
 3,1103,5,false
@@ -32,7 +32,7 @@ stage_id,equipment_id,weight,is_miss
 3,2003,2,false
 3,2004,2,false
 3,2010,2,false
-4,,16,true
+4,,98,true
 4,1102,5,false
 4,1105,5,false
 4,1201,5,false
@@ -45,7 +45,7 @@ stage_id,equipment_id,weight,is_miss
 4,2005,2,false
 4,2011,2,false
 4,2012,2,false
-5,,14,true
+5,,98,true
 5,1104,5,false
 5,1202,5,false
 5,1301,5,false
@@ -58,7 +58,7 @@ stage_id,equipment_id,weight,is_miss
 5,2006,2,false
 5,2013,2,false
 5,2014,2,false
-6,,12,true
+6,,98,true
 6,1203,5,false
 6,1204,5,false
 6,1205,5,false
@@ -71,7 +71,7 @@ stage_id,equipment_id,weight,is_miss
 6,2007,2,false
 6,2008,2,false
 6,2015,2,false
-7,,8,true
+7,,98,true
 7,1207,5,false
 7,1208,5,false
 7,1401,5,false
@@ -84,7 +84,7 @@ stage_id,equipment_id,weight,is_miss
 7,2016,2,false
 7,2103,2,false
 7,2105,2,false
-8,,4,true
+8,,98,true
 8,1206,5,false
 8,1303,5,false
 8,1305,5,false
@@ -97,7 +97,7 @@ stage_id,equipment_id,weight,is_miss
 8,2101,2,false
 8,2102,2,false
 8,2104,2,false
-9,,3,true
+9,,98,true
 9,1104,5,false
 9,1202,5,false
 9,1301,5,false
@@ -110,7 +110,7 @@ stage_id,equipment_id,weight,is_miss
 9,2006,2,false
 9,2013,2,false
 9,2014,2,false
-10,,2,true
+10,,98,true
 10,1302,5,false
 10,1304,5,false
 10,1308,5,false
@@ -123,7 +123,7 @@ stage_id,equipment_id,weight,is_miss
 10,2203,2,false
 10,2205,2,false
 10,2208,2,false
-11,,6,true
+11,,98,true
 11,1306,5,false
 11,1307,5,false
 11,1403,5,false
@@ -136,7 +136,7 @@ stage_id,equipment_id,weight,is_miss
 11,2201,2,false
 11,2204,2,false
 11,2206,2,false
-12,,4,true
+12,,86,true
 12,1402,5,false
 12,1404,5,false
 12,2301,5,false
@@ -148,7 +148,7 @@ stage_id,equipment_id,weight,is_miss
 12,2202,2,false
 12,2207,2,false
 12,2304,2,false
-13,,20,true
+13,,98,true
 13,1306,5,false
 13,1307,5,false
 13,1403,5,false

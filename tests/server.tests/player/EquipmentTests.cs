@@ -39,7 +39,7 @@ public class EquipmentTests
     [Fact]
     public void CanEquip_WhenBushin_CanEquipWarriorLineWeapon()
     {
-        // おにの大剣: Warrior|OniWarrior|SwordMaster|GrandWarrior|Shogun
+        // 鬼の大剣: Warrior|OniWarrior|SwordMaster|GrandWarrior|Shogun
         var equipment = CreateEquipment([Job.Warrior, Job.OniWarrior, Job.SwordMaster, Job.GrandWarrior, Job.Shogun]);
 
         // Bushin は GrandWarrior → OniWarrior/SwordMaster → Warrior の上位職
@@ -49,7 +49,7 @@ public class EquipmentTests
     [Fact]
     public void CanEquip_WhenSeikaiou_CanEquipMageLineWeapon()
     {
-        // まどうしの杖: Mage|FireMage|WaterMage|WindMage|GrandCaster|Archmage
+        // 魔導師の杖: Mage|FireMage|WaterMage|WindMage|GrandCaster|Archmage
         var equipment = CreateMageWeapon();
 
         // Seikaiou は GrandCaster → FireMage/WaterMage/WindMage → Mage の上位職
@@ -68,7 +68,7 @@ public class EquipmentTests
     [Fact]
     public void CanEquip_WhenMatouou_CanEquipGreatThiefLineWeapon()
     {
-        // かいとうの双刃: GreatThief のみ
+        // 怪盗の双刃: GreatThief のみ
         var equipment = CreateEquipment([Job.GreatThief]);
 
         // Matouou は GreatThief の上位職
@@ -78,7 +78,7 @@ public class EquipmentTests
     [Fact]
     public void CanEquip_WhenMatouou_CanEquipRangerLineWeapon()
     {
-        // かりうどの長弓: Ranger|Sniper|TrapMaster|GrandRanger|GreatThief
+        // 狩人の長弓: Ranger|Sniper|TrapMaster|GrandRanger|GreatThief
         var equipment = CreateEquipment([Job.Ranger, Job.Sniper, Job.TrapMaster, Job.GrandRanger, Job.GreatThief]);
 
         // Matouou → GreatThief → Warrior/WindMage/GrandRanger → (Sniper/TrapMaster) → Ranger
@@ -88,7 +88,7 @@ public class EquipmentTests
     [Fact]
     public void CanEquip_WhenShugoshin_CanEquipGuardianLineWeapon()
     {
-        // まもりの長槍: Guardian|Trickster|Crusader|GrandGuard|Shogun
+        // 守りの長槍: Guardian|Trickster|Crusader|GrandGuard|Shogun
         var equipment = CreateEquipment([Job.Guardian, Job.Trickster, Job.Crusader, Job.GrandGuard, Job.Shogun]);
 
         // Shugoshin は GreatKnight → GrandGuard → SwordMaster/Trickster → Warrior/Guardian の上位職
@@ -106,7 +106,7 @@ public class EquipmentTests
     [Fact]
     public void CanEquip_WhenShugoshin_CanEquipGrandGuardOnlyWeapon()
     {
-        // おしろのやり: GrandGuard のみ
+        // お城の槍: GrandGuard のみ
         var equipment = CreateEquipment([Job.GrandGuard]);
 
         equipment.CanEquip(Job.Shugoshin).Should().BeTrue();
@@ -144,7 +144,7 @@ public class EquipmentTests
     [Fact]
     public void CanEquip_WhenShogun_CanEquipGrandWarriorOnlyArmor()
     {
-        // はおうの鎧: GrandWarrior|Shogun
+        // 覇王の鎧: GrandWarrior|Shogun
         var equipment = CreateEquipment([Job.GrandWarrior, Job.Shogun]);
 
         equipment.CanEquip(Job.Shogun).Should().BeTrue();
@@ -153,7 +153,7 @@ public class EquipmentTests
     [Fact]
     public void CanEquip_WhenShogun_CanEquipGrandGuardOnlyArmor()
     {
-        // きんじょうてっぺきの鎧: GrandGuard|Shogun
+        // 金城鉄壁の鎧: GrandGuard|Shogun
         var equipment = CreateEquipment([Job.GrandGuard, Job.Shogun]);
 
         equipment.CanEquip(Job.Shogun).Should().BeTrue();
@@ -170,7 +170,7 @@ public class EquipmentTests
     [Fact]
     public void CanEquip_WhenArchmage_CanEquipGrandCasterOnlyArmor()
     {
-        // げんそのローブ: GrandCaster|Archmage
+        // 元素のローブ: GrandCaster|Archmage
         var equipment = CreateEquipment([Job.GrandCaster, Job.Archmage]);
 
         equipment.CanEquip(Job.Archmage).Should().BeTrue();
@@ -247,7 +247,7 @@ public class EquipmentTests
 
     // ----- ヘルパー -----
 
-    // まどうしの杖相当: Mage|FireMage|WaterMage|WindMage|GrandCaster|Archmage
+    // 魔導師の杖相当: Mage|FireMage|WaterMage|WindMage|GrandCaster|Archmage
     private static Equipment CreateMageWeapon() =>
         CreateEquipment([Job.Mage, Job.FireMage, Job.WaterMage, Job.WindMage, Job.GrandCaster, Job.Archmage]);
 
