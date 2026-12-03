@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using server.application.reward;
 using server.domain.player;
 using server.domain.treasuremap;
 using server.domain.treasuremap.enums;
@@ -264,6 +265,25 @@ internal static class TreasureMapEndpoints
 
         var now = DateTimeOffset.UtcNow;
 
+        var stacks = await lockDbContext.PlayerItemStacks
+            .Where(x => x.PlayerId == player.Id)
+            .ToListAsync();
+
+        // 新しく枠を使う報酬があるときは、空き枠が足りなければ何も受け取らずに止める
+        var newStackItemCount = reward.ItemIds
+            .Distinct()
+            .Count(itemId => itemById.ContainsKey(itemId) && stacks.All(stack => stack.ItemId != itemId));
+        var newEquipmentCount = reward.EquipmentIds.Count(equipmentById.ContainsKey);
+        var newSlots = newStackItemCount + newEquipmentCount;
+        if (newSlots > 0)
+        {
+            var usedSlots = await PlayerRewardGranter.CalculateUsedSlotsAsync(lockDbContext, player.Id, stacks.Count, now);
+            if (usedSlots + newSlots > PlayerRewardGranter.ItemCapacity)
+            {
+                return Results.UnprocessableEntity(new { message = PlayerRewardGranter.CapacityShortageMessage });
+            }
+        }
+
         // ここは Player 集約を経由せず PlayerEntity を直接更新するため、レベル上限の判定を明示的に行う。
         if (reward.ExperiencePoints > 0 && player.Level < PlayerConstants.GetMaxLevel(player.RebirthCount))
         {
@@ -274,10 +294,6 @@ internal static class TreasureMapEndpoints
         {
             player.Gold = (int)Math.Min((long)player.Gold + reward.Gold, int.MaxValue);
         }
-
-        var stacks = await lockDbContext.PlayerItemStacks
-            .Where(x => x.PlayerId == player.Id)
-            .ToListAsync();
 
         var itemQuantitySummary = new Dictionary<int, int>();
         if (reward.ItemIds.Count > 0)
