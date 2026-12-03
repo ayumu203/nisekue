@@ -64,3 +64,5 @@ equipment_id,name,flavor_text,equipment_type,max_durability,mastery_cap,synthesi
 2302,しゅごしんの鎧,なにものもとおさぬしゅごしんの鎧。守護神専用,Armor,70,480,440,1395,0,164,529,0,0,55,Shugoshin
 2303,せいかいおうのローブ,ほしぼしのひかりをおりこんだローブ。星界王専用,Armor,70,480,440,957,394,0,89,131,0,137,Seikaiou
 2304,まとうおうのスーツ,やみよにとけるまとうおうのスーツ。魔盗王専用,Armor,70,480,440,997,0,496,153,0,229,220,Matouou
+1008,冒険者の剣,ログインボーナスで届く冒険者の剣,Weapon,40,200,150,0,4,24,6,2,0,4,Apprentice|Warrior|Guardian|Mage|Priest|Ranger|OniWarrior|SwordMaster|Trickster|Crusader|FireMage|WaterMage|WindMage|HighPriest|Necromancer|Sniper|TrapMaster|GrandWarrior|GrandGuard|GrandCaster|GrandPriest|GrandRanger|Shogun|Archmage|GreatThief
+2017,冒険者の鎧,ログインボーナスで届く冒険者の鎧,Armor,40,200,150,120,0,0,20,0,2,3,Apprentice|Warrior|Guardian|Mage|Priest|Ranger|OniWarrior|SwordMaster|Trickster|Crusader|FireMage|WaterMage|WindMage|HighPriest|Necromancer|Sniper|TrapMaster|GrandWarrior|GrandGuard|GrandCaster|GrandPriest|GrandRanger|Shogun|Archmage|GreatThief
