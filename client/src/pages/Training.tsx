@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import useSWR, { useSWRConfig } from 'swr'
 import { PLAYER_DEDUPING_INTERVAL } from '@/constants/swr'
+import { TRAINING_COOLDOWN_BUFFER_MS } from '@/constants/training'
 import {
   executeTraining,
   executeTrainingPvp,
@@ -124,6 +125,8 @@ export default function Training() {
   const [trainingResult, setTrainingResult] = useState<ExecuteTrainingResponse | null>(null)
   const notify = useNotify()
   const [isTrainingSubmitting, setIsTrainingSubmitting] = useState(false)
+  const [isTrainingCoolingDown, setIsTrainingCoolingDown] = useState(false)
+  const trainingCooldownTimerRef = useRef<number | null>(null)
   const [plannedMoveIds, setPlannedMoveIds] = useState<Array<number | null> | null>(null)
   const [lastSubmittedMoveIds, setLastSubmittedMoveIds] = useState<Array<number | null> | null>(null)
   const prevLevelRef = useRef<number | undefined>(undefined)
@@ -313,8 +316,29 @@ export default function Training() {
     }
   }, [notify, trainingEnemies])
 
-  // 戦闘の送信中は戦闘ボタンを押せなくする
-  const isBattleLocked = isTrainingSubmitting
+  useEffect(() => {
+    return () => {
+      if (trainingCooldownTimerRef.current !== null) {
+        window.clearTimeout(trainingCooldownTimerRef.current)
+      }
+    }
+  }, [])
+
+  // 結果を受け取ってから少しのあいだは戦闘ボタンを押せなくする（サーバーの待機時間に引っかからないように）
+  function startTrainingCooldown(): void {
+    if (trainingCooldownTimerRef.current !== null) {
+      window.clearTimeout(trainingCooldownTimerRef.current)
+    }
+
+    setIsTrainingCoolingDown(true)
+    trainingCooldownTimerRef.current = window.setTimeout(() => {
+      trainingCooldownTimerRef.current = null
+      setIsTrainingCoolingDown(false)
+    }, TRAINING_COOLDOWN_BUFFER_MS)
+  }
+
+  // 戦闘の送信中と、結果を受け取った直後の待機中は戦闘ボタンを押せなくする
+  const isBattleLocked = isTrainingSubmitting || isTrainingCoolingDown
   const isTrainingActionDisabled = isBattleLocked
   const isOpponentMode = mode === 'player' && selectedOpponent !== null
   const playerExp = player?.exp
@@ -364,6 +388,7 @@ export default function Training() {
         },
         session.access_token,
       )
+      startTrainingCooldown()
       setLastSubmittedMoveIds(normalizedMoveIds)
       setPlannedMoveIds(normalizedMoveIds)
       setTrainingResult(result)
@@ -414,6 +439,7 @@ export default function Training() {
         },
         session.access_token,
       )
+      startTrainingCooldown()
       setLastSubmittedMoveIds(normalizedMoveIds)
       setPlannedMoveIds(normalizedMoveIds)
       setTrainingResult(result)
