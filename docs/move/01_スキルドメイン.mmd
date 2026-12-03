@@ -117,6 +117,11 @@ classDiagram
             +int DefaultSizePercent
             +int StepDistancePx
             +int HopHeightPx
+            +int ChargeLeadMs
+            +int DivineTintPercent
+            +int OminousTintPercent
+            +int ScreenFlashMs
+            +int ScreenShakePx
         }
 
         %% 技ごとのエフェクト。move_visual_effects.csv（技ごとに 1 行）
@@ -128,6 +133,18 @@ classDiagram
             +MoveVisualEffectCasterMotion CasterMotion
             +MoveVisualEffectTargetMotion? TargetMotion
             +int StaggerMs
+            +MoveVisualEffectSprite? ChargeSprite
+            +MoveVisualEffectScreenEffect? ScreenEffect
+            +int? SizeScalePercent
+        }
+
+        %% 画面全体の演出（4 次職）。Divine：金の光が差す／Ominous：赤黒く暗くなる。Shake 付きは当たった瞬間に画面が揺れる
+        class MoveVisualEffectScreenEffect {
+            <<enumeration>>
+            Divine
+            DivineShake
+            Ominous
+            OminousShake
         }
 
         class MoveVisualEffectSprite {
@@ -153,6 +170,7 @@ classDiagram
     IMoveRepository ..> Move : loads
     IJobMoveLearningRuleRepository ..> JobMoveLearningRule : returns
     MoveVisualEffect *-- MoveId : refers
-    MoveVisualEffect *-- MoveVisualEffectSprite : 1..2
+    MoveVisualEffect *-- MoveVisualEffectSprite : 1..2（＋ため 0..1）
+    MoveVisualEffect *-- MoveVisualEffectScreenEffect : optional
     IMoveVisualEffectRepository ..> MoveVisualEffectSettings : returns
     IMoveVisualEffectRepository ..> MoveVisualEffect : loads

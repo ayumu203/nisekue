@@ -10,8 +10,8 @@ namespace server.infrastructure.move;
 /// </summary>
 public class CsvMoveVisualEffectRepository : IMoveVisualEffectRepository
 {
-    private const int SettingsColumnCount = 8;
-    private const int EffectColumnCount = 9;
+    private const int SettingsColumnCount = 13;
+    private const int EffectColumnCount = 12;
 
     private readonly MoveVisualEffectSettings settings;
     private readonly IReadOnlyList<MoveVisualEffect> effects;
@@ -57,7 +57,12 @@ public class CsvMoveVisualEffectRepository : IMoveVisualEffectRepository
                 ParseInt(columns[4], "ally_size_percent", lineNumber),
                 ParseInt(columns[5], "default_size_percent", lineNumber),
                 ParseInt(columns[6], "step_distance_px", lineNumber),
-                ParseInt(columns[7], "hop_height_px", lineNumber));
+                ParseInt(columns[7], "hop_height_px", lineNumber),
+                ParseInt(columns[8], "charge_lead_ms", lineNumber),
+                ParseInt(columns[9], "divine_tint_percent", lineNumber),
+                ParseInt(columns[10], "ominous_tint_percent", lineNumber),
+                ParseInt(columns[11], "screen_flash_ms", lineNumber),
+                ParseInt(columns[12], "screen_shake_px", lineNumber));
         }
         catch (ArgumentException ex)
         {
@@ -72,8 +77,8 @@ public class CsvMoveVisualEffectRepository : IMoveVisualEffectRepository
 
         foreach (var (rawColumns, lineNumber) in ReadDataRows(csvPath))
         {
-            // 末尾の空の列（2 枚目の絵・対象の反応）が省かれていても読めるようにする
-            if (rawColumns.Length < EffectColumnCount - 2 || rawColumns.Length > EffectColumnCount)
+            // 末尾の空の列（ため・画面演出・大きさなど）が省かれていても読めるようにする
+            if (rawColumns.Length < 7 || rawColumns.Length > EffectColumnCount)
             {
                 throw new InvalidOperationException($"move_visual_effects.csv の形式が不正です。行: {lineNumber}");
             }
@@ -109,7 +114,10 @@ public class CsvMoveVisualEffectRepository : IMoveVisualEffectRepository
                     ParseInt(columns[5], "frame_count", lineNumber),
                     ParseEnum<MoveVisualEffectCasterMotion>(columns[6], "caster_motion", lineNumber),
                     string.IsNullOrWhiteSpace(columns[7]) ? null : ParseEnum<MoveVisualEffectTargetMotion>(columns[7], "target_motion", lineNumber),
-                    ParseInt(columns[8] ?? string.Empty, "stagger_ms", lineNumber)));
+                    ParseInt(columns[8] ?? string.Empty, "stagger_ms", lineNumber),
+                    string.IsNullOrWhiteSpace(columns[9]) ? null : new MoveVisualEffectSprite(columns[9]!, MoveVisualEffectAnchor.Ground),
+                    string.IsNullOrWhiteSpace(columns[10]) ? null : ParseEnum<MoveVisualEffectScreenEffect>(columns[10]!, "screen_effect", lineNumber),
+                    string.IsNullOrWhiteSpace(columns[11]) ? null : ParseInt(columns[11]!, "size_scale_percent", lineNumber)));
             }
             catch (ArgumentException ex)
             {

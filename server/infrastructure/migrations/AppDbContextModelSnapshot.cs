@@ -735,6 +735,10 @@ namespace server.infrastructure.migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateOnly?>("CurrentLoginDate")
+                        .HasColumnType("date")
+                        .HasColumnName("current_login_date");
+
                     b.Property<int>("Defense")
                         .HasColumnType("integer")
                         .HasColumnName("defense");
@@ -754,6 +758,10 @@ namespace server.infrastructure.migrations
                         .HasColumnType("integer")
                         .HasDefaultValue(0)
                         .HasColumnName("exp_multiplier_flags");
+
+                    b.Property<DateOnly?>("FirstLoginDate")
+                        .HasColumnType("date")
+                        .HasColumnName("first_login_date");
 
                     b.Property<int>("Gold")
                         .ValueGeneratedOnAdd()
@@ -792,6 +800,18 @@ namespace server.infrastructure.migrations
                         .HasColumnType("integer")
                         .HasColumnName("level");
 
+                    b.Property<int>("LoginBonusClaimedDay")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("login_bonus_claimed_day");
+
+                    b.Property<int>("LoginDayCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("login_day_count");
+
                     b.Property<int>("Luck")
                         .HasColumnType("integer")
                         .HasColumnName("luck");
@@ -810,6 +830,24 @@ namespace server.infrastructure.migrations
                         .HasColumnType("integer")
                         .HasColumnName("max_mp");
 
+                    b.Property<long>("MissionAchievedFlags")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("mission_achieved_flags");
+
+                    b.Property<long>("MissionClaimedFlags")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("mission_claimed_flags");
+
+                    b.Property<int>("MissionStepFlags")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("mission_step_flags");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -819,6 +857,12 @@ namespace server.infrastructure.migrations
                     b.Property<DateTimeOffset?>("PetBattleCooldownUntil")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("pet_battle_cooldown_until");
+
+                    b.Property<int>("QuestChallengeCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("quest_challenge_count");
 
                     b.Property<DateTimeOffset?>("QuestCooldownUntil")
                         .HasColumnType("timestamp with time zone")

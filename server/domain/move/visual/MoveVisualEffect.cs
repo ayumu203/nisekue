@@ -7,7 +7,10 @@ public class MoveVisualEffect(
     int frameCount,
     MoveVisualEffectCasterMotion casterMotion,
     MoveVisualEffectTargetMotion? targetMotion,
-    int staggerMs)
+    int staggerMs,
+    MoveVisualEffectSprite? chargeSprite = null,
+    MoveVisualEffectScreenEffect? screenEffect = null,
+    int? sizeScalePercent = null)
 {
     public MoveId MoveId { get; } = moveId ?? throw new ArgumentNullException(nameof(moveId));
     public IReadOnlyList<MoveVisualEffectSprite> Sprites { get; } = ValidateSprites(sprites);
@@ -20,6 +23,15 @@ public class MoveVisualEffect(
 
     /// <summary>範囲技で、対象 1 体ごとにずらす時間</summary>
     public int StaggerMs { get; } = ValidateStagger(staggerMs);
+
+    /// <summary>技の前に使用者の足元に出す「ため」の絵（なければ null）</summary>
+    public MoveVisualEffectSprite? ChargeSprite { get; } = chargeSprite;
+
+    /// <summary>画面全体の演出（なければ null）</summary>
+    public MoveVisualEffectScreenEffect? ScreenEffect { get; } = ValidateScreenEffect(screenEffect);
+
+    /// <summary>この技だけ絵を大きくする倍率（%、100 で等倍）。全体の設定（ally_size_percent・default_size_percent）に掛ける。null なら等倍</summary>
+    public int? SizeScalePercent { get; } = ValidateSizeScalePercent(sizeScalePercent);
 
     private static IReadOnlyList<MoveVisualEffectSprite> ValidateSprites(IReadOnlyList<MoveVisualEffectSprite> sprites)
     {
@@ -40,6 +52,26 @@ public class MoveVisualEffect(
         }
 
         return frameCount;
+    }
+
+    private static MoveVisualEffectScreenEffect? ValidateScreenEffect(MoveVisualEffectScreenEffect? screenEffect)
+    {
+        if (screenEffect is not null && !Enum.IsDefined(screenEffect.Value))
+        {
+            throw new ArgumentOutOfRangeException(nameof(screenEffect), "screen_effect が不正です。");
+        }
+
+        return screenEffect;
+    }
+
+    private static int? ValidateSizeScalePercent(int? sizeScalePercent)
+    {
+        if (sizeScalePercent is <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(sizeScalePercent), "size_scale_percent は 1 以上である必要があります。");
+        }
+
+        return sizeScalePercent;
     }
 
     private static int ValidateStagger(int staggerMs)

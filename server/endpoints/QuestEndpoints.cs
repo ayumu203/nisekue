@@ -4,6 +4,7 @@ using server.application.quest;
 using server.domain.battle;
 using server.domain.move;
 using server.domain.move.visual;
+using server.domain.mission;
 using server.domain.player;
 using server.domain.quest;
 using server.domain.quest.enums;
@@ -218,7 +219,8 @@ internal static class QuestEndpoints
             ClaimsPrincipal user,
             IQuestRoomRepository questRoomRepository,
             QuestRoomService questRoomService,
-            QuestResponseMapper responseMapper) =>
+            QuestResponseMapper responseMapper,
+            IMissionEventRecorder missionEventRecorder) =>
         {
             var playerId = EndpointHelpers.TryGetPlayerId(user);
             if (playerId is null)
@@ -240,6 +242,14 @@ internal static class QuestEndpoints
             try
             {
                 var run = await questRoomService.StartAsync(room.Id);
+
+                // ミッション「クエスト挑戦」用に、参加したプレイヤー全員の挑戦回数を数える
+                var challengerIds = room.Participants
+                    .Where(x => x.Type == ParticipantType.Player && x.Status != ParticipantStatus.Left && x.PlayerId is not null)
+                    .Select(x => x.PlayerId!.Value)
+                    .ToArray();
+                await missionEventRecorder.RecordQuestChallengeAsync(challengerIds);
+
                 return Results.Ok(await responseMapper.MapQuestRunDetailAsync(run));
             }
             catch (KeyNotFoundException ex)
@@ -352,6 +362,11 @@ internal static class QuestEndpoints
                     settings.DefaultSizePercent,
                     settings.StepDistancePx,
                     settings.HopHeightPx,
+                    settings.ChargeLeadMs,
+                    settings.DivineTintPercent,
+                    settings.OminousTintPercent,
+                    settings.ScreenFlashMs,
+                    settings.ScreenShakePx,
                 },
                 effects = effects.Select(effect => new
                 {
@@ -361,6 +376,9 @@ internal static class QuestEndpoints
                     effect.CasterMotion,
                     effect.TargetMotion,
                     effect.StaggerMs,
+                    ChargeSpriteFileName = effect.ChargeSprite?.FileName,
+                    effect.ScreenEffect,
+                    effect.SizeScalePercent,
                 }).ToArray(),
             });
         });

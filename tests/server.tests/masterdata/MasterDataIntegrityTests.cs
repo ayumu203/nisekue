@@ -2,6 +2,9 @@ using FluentAssertions;
 using server.domain.player;
 using server.domain.quest;
 using server.domain.quest.enums;
+using server.infrastructure.game;
+using server.infrastructure.loginbonus;
+using server.infrastructure.mission;
 using server.infrastructure.move;
 using server.infrastructure.player;
 using server.infrastructure.quest;
@@ -33,6 +36,9 @@ public class MasterDataIntegrityTests
             ["item_master.csv"] = () => new CsvItemRepository(),
             ["job_levelup_growths.csv"] = () => new CsvJobProfileRepository(),
             ["job_roadmap_ranks.csv"] = () => new CsvJobRoadmapRankRepository(),
+            ["game_settings.csv"] = () => new CsvGameSettingRepository(),
+            ["login_bonus_rewards.csv"] = () => new CsvLoginBonusRewardRepository(new CsvItemRepository(), new CsvEquipmentRepository(), new CsvJobRoadmapRankRepository()),
+            ["missions.csv / mission_rewards.csv"] = () => new CsvMissionRepository(new CsvItemRepository(), new CsvEquipmentRepository(), new CsvJobRoadmapRankRepository()),
             ["status_rank_thresholds.csv"] = () => new CsvStatusRankThresholdRepository(),
             ["endless_configs.csv"] = () => new CsvQuestEndlessConfigRepository(),
             ["mirror_configs.csv"] = () => new CsvQuestMirrorConfigRepository(),

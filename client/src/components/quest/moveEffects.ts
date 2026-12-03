@@ -59,6 +59,33 @@ export type ActiveMoveEffect = {
   motion: { kind: MoveEffectMotion; delayMs: number } | null
   /** 時間・大きさ・動く距離 */
   settings: MoveEffectSettings
+  /** 絵を大きくする倍率（%、100 で等倍） */
+  sizeScalePercent: number
+}
+
+/** 画面全体の演出（4 次職）。divine：金の光が差す／ominous：赤黒く暗くなる */
+export type MoveEffectScreen = {
+  key: string
+  tone: 'divine' | 'ominous'
+  /** 当たった瞬間に画面を揺らすか */
+  shake: boolean
+  /** 段の始まりから当たるまで */
+  hitOffsetMs: number
+  /** 段の始まりから終わりまで */
+  durationMs: number
+  /** 続けて揺らすときにアニメーションを始め直すための、段の番号の偶奇 */
+  parity: 0 | 1
+  settings: MoveEffectSettings
+}
+
+const screenByApiValue: Record<
+  NonNullable<QuestMoveVisualEffect['screenEffect']>,
+  Pick<MoveEffectScreen, 'tone' | 'shake'>
+> = {
+  Divine: { tone: 'divine', shake: false },
+  DivineShake: { tone: 'divine', shake: true },
+  Ominous: { tone: 'ominous', shake: false },
+  OminousShake: { tone: 'ominous', shake: true },
 }
 
 export type MoveEffectStep = {
@@ -71,6 +98,8 @@ export type MoveEffectStep = {
   endMs: number
   /** キャラのキー（moveEffectParticipantKey / moveEffectEnemyKey）→ エフェクト */
   effects: Map<string, ActiveMoveEffect>
+  /** 画面全体の演出（なければ null） */
+  screen: MoveEffectScreen | null
 }
 
 /** 1 回の行動で 1 体のキャラに起きた変化 */
@@ -127,12 +156,27 @@ export function buildMoveEffectPlayback(
     }
 
     const stepKey = `${lastTurnResults.resolvedAt}-${actionIndex}`
+    const sizeScalePercent = definition.sizeScalePercent ?? 100
+    // 4 次職は、先に使用者の足元に「ため」を出してから、技の本体を出す
+    const leadMs = definition.chargeSpriteFileName != null ? settings.chargeLeadMs : 0
     const effects = new Map<string, ActiveMoveEffect>()
     effects.set(actorKey, {
       key: `${stepKey}-${actorKey}`,
-      sprites: [],
-      motion: { kind: casterMotionByApiValue[definition.casterMotion], delayMs: 0 },
+      sprites:
+        definition.chargeSpriteFileName != null
+          ? [
+              {
+                key: `${stepKey}-${actorKey}-charge`,
+                src: resolvePublicAssetPath(`image/move-effect/${definition.chargeSpriteFileName}`),
+                anchor: 'ground',
+                delayMs: 0,
+                frameCount: definition.frameCount,
+              },
+            ]
+          : [],
+      motion: { kind: casterMotionByApiValue[definition.casterMotion], delayMs: leadMs },
       settings,
+      sizeScalePercent,
     })
 
     action.targetSummaries.forEach((target, targetIndex) => {
@@ -140,8 +184,14 @@ export function buildMoveEffectPlayback(
       if (targetKey == null) {
         return
       }
-      const delayMs = targetIndex * definition.staggerMs
-      const current = effects.get(targetKey) ?? { key: `${stepKey}-${targetKey}`, sprites: [], motion: null, settings }
+      const delayMs = leadMs + targetIndex * definition.staggerMs
+      const current = effects.get(targetKey) ?? {
+        key: `${stepKey}-${targetKey}`,
+        sprites: [],
+        motion: null,
+        settings,
+        sizeScalePercent,
+      }
       const isMiss = target.resultType === 'Miss'
       effects.set(targetKey, {
         ...current,
@@ -167,14 +217,27 @@ export function buildMoveEffectPlayback(
     const targetCount = Math.max(1, action.targetSummaries.length)
     const lastSpriteEndMs =
       cursorMs +
+      leadMs +
       (targetCount - 1) * definition.staggerMs +
       getMoveEffectSpriteDurationMs(settings, definition.frameCount)
+    const hitMs = cursorMs + leadMs + (targetCount - 1) * definition.staggerMs + settings.hitDelayMs
     steps.push({
       actionIndex,
       startMs: cursorMs,
-      hitMs: cursorMs + (targetCount - 1) * definition.staggerMs + settings.hitDelayMs,
+      hitMs,
       endMs: lastSpriteEndMs,
       effects,
+      screen:
+        definition.screenEffect != null
+          ? {
+              key: `${stepKey}-screen`,
+              ...screenByApiValue[definition.screenEffect],
+              hitOffsetMs: hitMs - cursorMs,
+              durationMs: lastSpriteEndMs - cursorMs,
+              parity: steps.length % 2 === 0 ? 0 : 1,
+              settings,
+            }
+          : null,
     })
     cursorMs = lastSpriteEndMs + settings.actionGapMs
   })

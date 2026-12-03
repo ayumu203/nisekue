@@ -20,6 +20,7 @@ import type {
   DebugRebirthResponse,
   DebugUpdateStatusRequest,
   GetDebugStatusResponse,
+  DebugAdvanceLoginDayResponse,
 } from '@/schema/debug'
 
 /**
@@ -161,4 +162,14 @@ export async function resetDebugCooldowns(accessToken: string): Promise<void> {
 /** 探索中の宝の地図を探索完了の状態にする */
 export async function completeDebugTreasureMap(accessToken: string): Promise<void> {
   await callDebugApi(endpoints.debug.completeTreasureMap, accessToken, '宝の地図の完了に失敗しました')
+}
+
+/** 今日のログインを取り消して記録し直す（累計ログイン日数が 1 増える） */
+export async function advanceDebugLoginDay(accessToken: string): Promise<DebugAdvanceLoginDayResponse> {
+  return callDebugApi(endpoints.debug.advanceLoginDay, accessToken, 'ログイン日の更新に失敗しました')
+}
+
+/** ログイン日とログインボーナスの記録を消す */
+export async function resetDebugLoginBonus(accessToken: string): Promise<void> {
+  await callDebugApi(endpoints.debug.resetLoginBonus, accessToken, 'ログインボーナスのリセットに失敗しました')
 }

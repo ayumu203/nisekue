@@ -7,6 +7,7 @@ using server.application.player;
 using server.application.quest;
 using server.domain;
 using server.domain.move;
+using server.domain.mission;
 using server.domain.player;
 using server.domain.treasuremap;
 using server.infrastructure;
@@ -389,7 +390,8 @@ internal static class ItemEndpoints
             IPlayerItemStackRepository playerItemStackRepository,
             IEquipmentRepository equipmentRepository,
             IItemRepository itemRepository,
-            IMarketListingRepository marketListingRepository) =>
+            IMarketListingRepository marketListingRepository,
+            IMissionEventRecorder missionEventRecorder) =>
         {
             var playerId = EndpointHelpers.TryGetPlayerId(user);
             if (playerId is null)
@@ -451,6 +453,7 @@ internal static class ItemEndpoints
                 });
                 await dbContext.SaveChangesAsync();
                 await tx.CommitAsync();
+                await missionEventRecorder.RecordStepAsync(playerId.Value, MissionStepFlags.MarketListed);
                 return Results.Ok(new { message = "装備を出品しました。", listingId = listingId.Value });
             }
 
@@ -499,6 +502,7 @@ internal static class ItemEndpoints
                 DateTimeOffset.UtcNow,
                 DateTimeOffset.UtcNow.AddDays(15));
             await marketListingRepository.SaveAsync(itemListing);
+            await missionEventRecorder.RecordStepAsync(playerId.Value, MissionStepFlags.MarketListed);
             return Results.Ok(new { message = "アイテムを出品しました。", listingId = itemListing.Id.Value });
         }).RequireAuthorization();
 

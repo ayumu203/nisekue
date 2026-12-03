@@ -405,7 +405,17 @@ export type UpdatePlayerMoveSetRequest = z.infer<typeof updatePlayerMoveSetReque
 export type UpdatePlayerMoveSetResponse = z.infer<typeof updatePlayerMoveSetResponseSchema>
 export type SendPlayerGiftRequest = z.infer<typeof sendPlayerGiftRequestSchema>
 export type SendPlayerGiftResponse = z.infer<typeof sendPlayerGiftResponseSchema>
+const gameDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '日付の形式が不正です')
+
+export const dailyLoginResponseSchema = z.object({
+  loginDate: gameDateSchema,
+  isFirstLoginToday: z.boolean(),
+  loginDayCount: z.number().int().nonnegative(),
+  firstLoginDate: gameDateSchema,
+})
+
 export type RebirthPlayerResponse = z.infer<typeof rebirthPlayerResponseSchema>
+export type DailyLoginResponse = z.infer<typeof dailyLoginResponseSchema>
 export type ResetPlayerDataResponse = z.infer<typeof resetPlayerDataResponseSchema>
 export type RebirthStatusHistoryEntry = z.infer<typeof rebirthStatusHistoryEntrySchema>
 export type RebirthStatusHistoryResponse = z.infer<typeof rebirthStatusHistoryResponseSchema>

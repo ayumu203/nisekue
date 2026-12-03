@@ -4,6 +4,7 @@ import {
   buildMoveEffectPlayback,
   type MoveEffectConfig,
   type MoveEffectPlayback,
+  type MoveEffectScreen,
 } from '@/components/quest/moveEffects'
 import type { QuestRunDetailResponse } from '@/schema/quest'
 
@@ -40,6 +41,8 @@ export type QuestMoveEffectsState = {
     maxHp: number | null,
     isDeadBeforeTurn: boolean,
   ) => DisplayState
+  /** 今流している段の画面全体の演出（なければ null） */
+  screen: MoveEffectScreen | null
   /** エフェクトを流している最中か */
   isPlaying: boolean
 }
@@ -136,12 +139,14 @@ export function useQuestMoveEffects(
       effects: emptyEffects,
       resolveDisplayState: passThrough,
       resolveForwardState: passThrough,
+      screen: null,
       isPlaying: false,
     }
   }
 
-  const effects =
-    progress.stepIndex != null ? (progress.playback.steps[progress.stepIndex]?.effects ?? emptyEffects) : emptyEffects
+  const currentStep = progress.stepIndex != null ? progress.playback.steps[progress.stepIndex] : undefined
+  const effects = currentStep?.effects ?? emptyEffects
+  const screen = currentStep?.screen ?? null
 
   const resolveDisplayState = (key: string, hp: number, maxHp: number | null, isDead: boolean): DisplayState => {
     let pendingHpChange = 0
@@ -188,5 +193,5 @@ export function useQuestMoveEffects(
     return { hp: displayHp, isDead }
   }
 
-  return { effects, resolveDisplayState, resolveForwardState, isPlaying: true }
+  return { effects, resolveDisplayState, resolveForwardState, screen, isPlaying: true }
 }

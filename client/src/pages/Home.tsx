@@ -38,6 +38,8 @@ import HomeStatusPanel from '@/components/home/HomeStatusPanel'
 import { GearIcon } from '@/components/home/StatusIcons'
 import { ChevronDownIcon, HomeIcon, SwapIcon } from '@/components/home/HomeIcons'
 import HomeHeaderMenu from '@/components/home/HomeHeaderMenu'
+import LoginBonusButton from '@/components/loginbonus/LoginBonusButton'
+import MissionButton from '@/components/mission/MissionButton'
 import HomeMenuList from '@/components/home/HomeMenuList'
 import { buildHomeMenu, getTutorialOpenGroup, type HomeMenuGroupKey } from '@/components/home/homeMenu'
 import { homePanelColors } from '@/constants/styles'
@@ -54,6 +56,7 @@ import {
 import SpotlightTutorial from '@/components/common/SpotlightTutorial'
 import tutorialLocale from '../../locale/tutorial/Tutorial.json'
 import { font, palette } from '@/theme/tokens'
+import { useDailyLogin } from '@/hooks/useDailyLogin'
 
 // アンケートを案内するレベル
 const SURVEY_GUIDE_LEVEL = 10
@@ -114,6 +117,7 @@ function Home() {
       return getPlayer(session.access_token)
     }
   })
+  useDailyLogin(!!player)
   const showRebirthTutorial =
     !isRebirthTutorialDismissed &&
     !!userId &&
@@ -345,6 +349,7 @@ function Home() {
       <ChatMessages
         messages={globalChatRoom?.messages ?? []}
         currentPlayerId={player?.userId ?? ''}
+        showSystemMessageToggle={false}
         onDeleteMessage={async (chatId) => {
           if (!session?.access_token) {
             throw new Error(locale.sessionInfoMissing)
@@ -435,6 +440,7 @@ function Home() {
         onGearClick={handleGearClick}
         currentKey="home"
         currentColor={homePanelColors.band}
+        loginBonusAutoOpen={tutorialStep === 'completed' && !showRebirthTutorial}
       />
       <Box
         sx={{
@@ -483,16 +489,20 @@ function Home() {
           aria-label={locale.statusPanelLabel}
           fillHeight={false}
           action={
-            <IconButton
-              id={gearIconId}
-              component={Link}
-              to="/player-setting"
-              aria-label="プレイヤー設定へ移動"
-              onClick={handleGearClick}
-              sx={{ width: 44, height: 44, borderRadius: 0, color: palette.white }}
-            >
-              <GearIcon sx={{ fontSize: font.xxl }} />
-            </IconButton>
+            <>
+              <LoginBonusButton variant="icon" autoOpen={tutorialStep === 'completed' && !showRebirthTutorial} />
+              <MissionButton variant="icon" />
+              <IconButton
+                id={gearIconId}
+                component={Link}
+                to="/player-setting"
+                aria-label="プレイヤー設定へ移動"
+                onClick={handleGearClick}
+                sx={{ width: 44, height: 44, borderRadius: 0, color: palette.white }}
+              >
+                <GearIcon sx={{ fontSize: font.xxl }} />
+              </IconButton>
+            </>
           }
         >
           {playerStatusContent ?? <HomeStatusPanel player={player} compact />}
