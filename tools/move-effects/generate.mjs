@@ -175,9 +175,10 @@ function buildFrames() {
       }
     }
   }
+  // 「！」：幅 2・高さ 12 ドット（もとの半分の大きさ）。中心はもとと同じ
   const bang = (g) => {
-    for (let y = 3; y <= 18; y++) for (let x = 14; x <= 17; x++) set(g, x, y, y > 15 ? 1 : x === 15 ? 3 : 2)
-    for (let y = 22; y <= 25; y++) for (let x = 14; x <= 17; x++) set(g, x, y, x === 15 && y === 22 ? 3 : 2)
+    for (let y = 9; y <= 16; y++) for (let x = 15; x <= 16; x++) set(g, x, y, y === 16 ? 1 : x === 15 ? 3 : 2)
+    for (let y = 19; y <= 20; y++) for (let x = 15; x <= 16; x++) set(g, x, y, x === 15 && y === 19 ? 3 : 2)
   }
   const plus = (g, cx, cy, L) => {
     for (let k = -L; k <= L; k++)

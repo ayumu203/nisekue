@@ -151,9 +151,11 @@ export const flames = (g, rand, h, x0 = 6, x1 = 26, base = N - 3, acc) => {
     }
   }
 }
+// 「！」：幅 2・高さ 12 ドット。中心は (15.5, 14.5)
 export const bang = (g, acc, dx = 0) => {
-  for (let y = 3; y <= 18; y++) for (let x = 14; x <= 17; x++) set(g, x + dx, y, A(y > 15 ? 1 : x === 15 ? 3 : 2, acc))
-  for (let y = 22; y <= 25; y++) for (let x = 14; x <= 17; x++) set(g, x + dx, y, A(x === 15 && y === 22 ? 3 : 2, acc))
+  for (let y = 9; y <= 16; y++)
+    for (let x = 15; x <= 16; x++) set(g, x + dx, y, A(y === 16 ? 1 : x === 15 ? 3 : 2, acc))
+  for (let y = 19; y <= 20; y++) for (let x = 15; x <= 16; x++) set(g, x + dx, y, A(x === 15 && y === 19 ? 3 : 2, acc))
 }
 export const plus = (g, cx, cy, L, acc) => {
   for (let k = -L; k <= L; k++)
