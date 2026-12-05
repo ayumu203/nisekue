@@ -128,6 +128,9 @@ function formatSlotDetail(mpCost: number, targetLabel: string): string {
   return locale.moveSlotDetail.replace('{{cost}}', String(mpCost)).replace('{{target}}', targetLabel)
 }
 
+// スマホで画面の下端に固定する「戦闘」の帯の高さ（ボタン 48px と上下の余白）。ページの下にこの分の余白を空ける
+export const MOBILE_BATTLE_BAR_HEIGHT = 'calc(48px + 24px + env(safe-area-inset-bottom))'
+
 function BattleButton({ id, disabled, onClick }: { id?: string; disabled: boolean; onClick: () => void }) {
   return (
     <Button
@@ -302,7 +305,26 @@ export default function TrainingMovePlanForm({
       </Stack>
       {turnSlots}
       <Box sx={{ flex: 1 }} />
-      {battleButton}
+      {/* スマホは画面の下端に固定し、戦闘の結果や画面の高さで位置が変わらないようにする */}
+      <Box
+        sx={{
+          position: { xs: 'fixed', sm: 'static' },
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: (theme) => ({ xs: theme.zIndex.appBar, sm: 'auto' }),
+          px: { xs: 1.5, sm: 0 },
+          pt: { xs: 1.5, sm: 0 },
+          paddingBottom: (theme) => ({
+            xs: `calc(${theme.spacing(1.5)} + env(safe-area-inset-bottom))`,
+            sm: 0,
+          }),
+          backgroundColor: { xs: trainingPanelColors.ground, sm: 'transparent' },
+          borderTop: { xs: `1px solid ${trainingPanelColors.divider}`, sm: 'none' },
+        }}
+      >
+        {battleButton}
+      </Box>
     </Stack>
   )
 }

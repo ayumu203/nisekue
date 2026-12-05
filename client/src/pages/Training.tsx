@@ -15,7 +15,7 @@ import { createPlayer, getPlayer } from '@/api/player'
 import GamePanel from '@/components/common/GamePanel'
 import TrainingBattleField from '@/components/training/TrainingBattleField'
 import TrainingEnemySelect from '@/components/training/TrainingEnemySelect'
-import TrainingMovePlanForm from '@/components/training/TrainingMovePlanForm'
+import TrainingMovePlanForm, { MOBILE_BATTLE_BAR_HEIGHT } from '@/components/training/TrainingMovePlanForm'
 import TrainingOpponentSelect from '@/components/training/TrainingOpponentSelect'
 import HomeHeaderMenu from '@/components/home/HomeHeaderMenu'
 import { HomeFilledIcon, HomeIcon } from '@/components/home/HomeIcons'
@@ -663,6 +663,8 @@ export default function Training() {
   }
 
   const hasResult = trainingResult !== null && displayEnemy !== null
+  // スマホで技選択（と下端に固定した「戦闘」の帯）を出しているか
+  const isMobileBattleBarShown = !isDesktop && displayEnemy !== null && plannedMoveIds !== null
 
   // 上の段に全幅の戦闘画面（戦闘の前は自分と相手が向かい合い、戦闘のあとは HP とログを出す）、
   // 下の段に相手の一覧と技選択。戦闘の前後で画面の作りは変えない
@@ -775,6 +777,10 @@ export default function Training() {
           boxSizing: 'border-box',
           px: { xs: 1.5, sm: 4 },
           py: { xs: 1.5, sm: 3 },
+          // スマホは「戦闘」の帯を画面の下端に固定するので、一覧の最後が隠れないよう下を空ける
+          paddingBottom: isMobileBattleBarShown
+            ? { xs: `calc(${theme.spacing(1.5)} + ${MOBILE_BATTLE_BAR_HEIGHT})`, sm: theme.spacing(3) }
+            : undefined,
           display: 'flex',
           flexDirection: 'column',
           gap: { xs: 1.5, sm: 2 },
