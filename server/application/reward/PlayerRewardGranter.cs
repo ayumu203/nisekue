@@ -47,7 +47,9 @@ public sealed class PlayerRewardGranter(IItemRepository itemRepository, IEquipme
         var newEquipmentCount = rewards
             .Where(x => x.Type == GrantedRewardType.Equipment)
             .Sum(x => x.Quantity);
-        if (usedSlots + newStackItemIds + newEquipmentCount > ItemCapacity)
+        var newSlots = newStackItemIds + newEquipmentCount;
+        // 新しく枠を使わない報酬（ゴールドだけ・持っているアイテムに積むだけ）は、枠が埋まっていても受け取れる
+        if (newSlots > 0 && usedSlots + newSlots > ItemCapacity)
         {
             throw new DomainException(CapacityShortageMessage);
         }
@@ -116,7 +118,8 @@ public sealed class PlayerRewardGranter(IItemRepository itemRepository, IEquipme
         }
     }
 
-    private static async Task<int> CalculateUsedSlotsAsync(AppDbContext dbContext, Guid playerId, int stackCount, DateTimeOffset now)
+    /// <summary>所持枠の使用数（装備中・出品中の装備を除いた装備の数 ＋ アイテムの種類数）。</summary>
+    public static async Task<int> CalculateUsedSlotsAsync(AppDbContext dbContext, Guid playerId, int stackCount, DateTimeOffset now)
     {
         var listedEquipmentIds = await dbContext.MarketListings
             .AsNoTracking()
