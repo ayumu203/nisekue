@@ -13,13 +13,18 @@ export function toMakoButtonVariant(
   variant: 'contained' | 'outlined' | 'text' = 'text',
   color: 'primary' | 'error' | 'inherit' = 'primary',
 ): ButtonVariant {
-  if (color === 'error') {
+  // materia-ui の destructive は「赤い文字の窓」で、ghost（文字だけ）と組み合わせられない。
+  // 文字だけの赤いボタン（ログアウトなど）は ghost にして、呼び出し側で makoDangerTextStyle を足す
+  if (color === 'error' && variant !== 'text') {
     return 'destructive'
   }
 
   // materia-ui は「窓」か「文字だけ」の 2 種類。contained と outlined の区別は付けられない
   return variant === 'text' ? 'ghost' : 'window'
 }
+
+/** 文字だけの赤いボタン（MUI の variant="text" color="error"）に足す色 */
+export const makoDangerTextStyle = { color: 'var(--mako-ink-red)' } as const
 
 /** MUI Alert の severity → materia-ui Alert の variant（info と success の区別は付けられない） */
 export function toMakoAlertVariant(severity: 'info' | 'success' | 'warning' | 'error'): AlertVariant {

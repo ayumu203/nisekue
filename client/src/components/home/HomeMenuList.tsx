@@ -3,7 +3,7 @@ import { Button, Window } from '@bruceblay/materia-ui'
 import { useNavigate } from 'react-router-dom'
 import type { HomeMenuGroup, HomeMenuGroupKey, HomeMenuItem } from '@/components/home/homeMenu'
 import { makoColors } from '@/components/materia/makoTheme'
-import { toMakoButtonVariant } from '@/components/materia/variants'
+import { makoDangerTextStyle, toMakoButtonVariant } from '@/components/materia/variants'
 import { font } from '@/theme/tokens'
 
 type HomeMenuListProps = {
@@ -121,7 +121,7 @@ export default function HomeMenuList({ primary, groups, openGroup, lockedGroup, 
                     variant={toMakoButtonVariant('text', item.danger ? 'error' : 'primary')}
                     disabled={item.disabled}
                     onClick={() => openItem(item)}
-                    style={{ width: '100%', minHeight: 48 }}
+                    style={{ width: '100%', minHeight: 48, ...(item.danger ? makoDangerTextStyle : {}) }}
                   >
                     {item.label}
                   </Button>

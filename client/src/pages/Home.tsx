@@ -28,12 +28,11 @@ import MakoPanel from '@/components/materia/MakoPanel'
 import MakoScope from '@/components/materia/MakoScope'
 import MakoText from '@/components/materia/MakoText'
 import { makoColors } from '@/components/materia/makoTheme'
-import { homePanelColors } from '@/constants/styles'
 import { toMakoAlertVariant, toMakoButtonVariant } from '@/components/materia/variants'
 import HomeStatusPanel from '@/components/home/HomeStatusPanel'
 import { GearIcon } from '@/components/home/StatusIcons'
 import { ChevronDownIcon, HomeIcon, SwapIcon } from '@/components/home/HomeIcons'
-import HomeHeaderMenu from '@/components/home/HomeHeaderMenu'
+import MakoHeaderMenu from '@/components/materia/MakoHeaderMenu'
 import LoginBonusButton from '@/components/loginbonus/LoginBonusButton'
 import MissionButton from '@/components/mission/MissionButton'
 import HomeMenuList from '@/components/home/HomeMenuList'
@@ -419,35 +418,32 @@ function Home() {
   const desktopLayout = (
     <Box
       sx={{
-        minHeight: '100dvh',
+        // 箱の中でスクロールさせるため、画面の高さに合わせる（低すぎる画面ではページごとスクロール）
+        height: '100dvh',
+        minHeight: 720,
         display: 'flex',
         flexDirection: 'column',
         backgroundColor: makoColors.ground,
       }}
     >
       {/* ほかの画面と同じく先頭に「ホームへ戻る」を置き、画面を移ってもメニューの並びと幅が変わらないようにする */}
-      {/* ヘッダーは MUI のまま。materia-ui の文字の影（text-shadow）が継承されるので打ち消す */}
-      <Box sx={{ textShadow: 'none' }}>
-        <HomeHeaderMenu
-          primary={[{ key: 'home', label: locale.backToHome, icon: <HomeIcon />, to: '/' }, ...homeMenu.primary]}
-          groups={homeMenu.groups}
-          openGroup={openMenuGroup}
-          lockedGroup={tutorialOpenGroup}
-          onToggleGroup={toggleMenuGroup}
-          onCloseGroup={() => setOpenMenuGroup(null)}
-          gearIconId={gearIconId}
-          onGearClick={handleGearClick}
-          currentKey="home"
-          currentColor={homePanelColors.band}
-          loginBonusAutoOpen={tutorialStep === 'completed' && !showRebirthTutorial}
-        />
-      </Box>
+      <MakoHeaderMenu
+        primary={[{ key: 'home', label: locale.backToHome, icon: <HomeIcon />, to: '/' }, ...homeMenu.primary]}
+        groups={homeMenu.groups}
+        openGroup={openMenuGroup}
+        lockedGroup={tutorialOpenGroup}
+        onToggleGroup={toggleMenuGroup}
+        onCloseGroup={() => setOpenMenuGroup(null)}
+        gearIconId={gearIconId}
+        onGearClick={handleGearClick}
+        currentKey="home"
+        loginBonusAutoOpen={tutorialStep === 'completed' && !showRebirthTutorial}
+      />
       <Box
         sx={{
+          // ヘッダーの高さが変わったので、残りの高さいっぱいに広げる
           flex: 1,
-          // 箱の中でスクロールさせるため、画面の高さに合わせる（低すぎる画面ではページごとスクロール）
-          height: 'calc(100dvh - 57px)',
-          minHeight: 640,
+          minHeight: 0,
           boxSizing: 'border-box',
           px: 4,
           py: 3,
