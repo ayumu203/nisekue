@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Alert, Box, Button, CircularProgress, Divider, Link, Paper, Stack, TextField, Typography } from '@mui/material'
-import { Navigate } from 'react-router-dom'
+import { Navigate, Link as RouterLink } from 'react-router-dom'
 import { googleButtonSx, softGoldButtonSx } from '@/constants/styles'
 import { useAuth } from '@/contexts/useAuth'
 import { resolvePublicAssetPath } from '@/lib/assets'
 import { supabase } from '@/lib/supabase'
 import GoogleColorIcon from '@/components/common/GoogleColorIcon'
 import locale from '../../locale/auth/Auth.json'
+import legalLocale from '../../locale/legal/Common.json'
 import { font, palette, withAlpha } from '@/theme/tokens'
 
 type SubmitMode = 'google' | 'signIn' | 'signUp' | 'anonymous' | null
@@ -543,6 +544,22 @@ function Auth() {
                 </Stack>
               </Stack>
             </Box>
+            <Stack component="nav" direction="row" spacing={2} justifyContent="center">
+              {[
+                { to: '/terms', label: legalLocale.termsLink },
+                { to: '/privacy', label: legalLocale.privacyLink },
+              ].map((item) => (
+                <Link
+                  key={item.to}
+                  component={RouterLink}
+                  to={item.to}
+                  variant="body2"
+                  sx={{ color: withAlpha(palette.white, 0.9), textDecorationColor: withAlpha(palette.white, 0.5) }}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </Stack>
           </Stack>
         </Paper>
       </Box>
