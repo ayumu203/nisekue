@@ -22,6 +22,9 @@ import { loginBonusSWRKey } from '@/lib/loginBonus'
 import { formatReward } from '@/lib/rewardText'
 import RewardIcon from '@/components/loginbonus/RewardIcon'
 import { font, palette, withAlpha } from '@/theme/tokens'
+import { Button as MakoButton } from '@bruceblay/materia-ui'
+import { makoColors } from '@/components/materia/makoTheme'
+import { toMakoButtonVariant } from '@/components/materia/variants'
 import { resolvePublicAssetPath } from '@/lib/assets'
 import homeLocale from '../../../locale/home/Home.json'
 import locale from '../../../locale/login-bonus/LoginBonus.json'
@@ -32,7 +35,8 @@ type LoginBonusButtonProps = {
   // true のとき、受け取り待ちがあればその日の最初に 1 回だけモーダルを開く（ホームでチュートリアルを終えているときに使う）
   autoOpen?: boolean
   // header：PC のヘッダーの項目。icon：スマホのパネルの見出しに置く白いアイコン
-  variant?: 'header' | 'icon'
+  // mako：materia-ui のヘッダー（PoC）の項目。押したあとのモーダルは MUI のまま
+  variant?: 'header' | 'icon' | 'mako'
 }
 
 const AUTO_OPENED_STORAGE_PREFIX = 'nisekue:loginBonusAutoOpened:'
@@ -166,7 +170,21 @@ export default function LoginBonusButton({ autoOpen = false, variant = 'header' 
 
   return (
     <>
-      {variant === 'icon' ? (
+      {variant === 'mako' ? (
+        <MakoButton
+          variant={toMakoButtonVariant('text')}
+          onClick={() => setIsOpen(true)}
+          style={{ position: 'relative' }}
+        >
+          <Stack direction="row" alignItems="center" spacing={1} sx={{ whiteSpace: 'nowrap' }}>
+            <Box sx={{ display: 'flex', color: makoColors.label }}>
+              <GiftIcon sx={{ fontSize: font.xxl }} />
+            </Box>
+            <span>{locale.button}</span>
+          </Stack>
+          {pendingDay !== null && <PendingDot top={4} right={4} />}
+        </MakoButton>
+      ) : variant === 'icon' ? (
         <IconButton
           onClick={() => setIsOpen(true)}
           aria-label={locale.button}

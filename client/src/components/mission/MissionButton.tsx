@@ -27,12 +27,16 @@ import { formatReward } from '@/lib/rewardText'
 import type { LoginBonusReward } from '@/schema/loginBonus'
 import type { Mission } from '@/schema/mission'
 import { font, palette, withAlpha } from '@/theme/tokens'
+import { Button as MakoButton } from '@bruceblay/materia-ui'
+import { makoColors } from '@/components/materia/makoTheme'
+import { toMakoButtonVariant } from '@/components/materia/variants'
 import homeLocale from '../../../locale/home/Home.json'
 import locale from '../../../locale/mission/Mission.json'
 
 type MissionButtonProps = {
   // header：PC のヘッダーの項目。icon：スマホのパネルの見出しに置く白いアイコン
-  variant?: 'header' | 'icon'
+  // mako：materia-ui のヘッダー（PoC）の項目。押したあとのモーダルは MUI のまま
+  variant?: 'header' | 'icon' | 'mako'
 }
 
 function MissionIcon(props: SvgIconProps) {
@@ -195,7 +199,17 @@ export default function MissionButton({ variant = 'header' }: MissionButtonProps
 
   return (
     <>
-      {variant === 'icon' ? (
+      {variant === 'mako' ? (
+        <MakoButton variant={toMakoButtonVariant('text')} onClick={handleOpen} style={{ position: 'relative' }}>
+          <Stack direction="row" alignItems="center" spacing={1} sx={{ whiteSpace: 'nowrap' }}>
+            <Box sx={{ display: 'flex', color: makoColors.label }}>
+              <MissionIcon sx={{ fontSize: font.xxl }} />
+            </Box>
+            <span>{locale.button}</span>
+          </Stack>
+          {claimableCount > 0 && <ClaimableBadge count={claimableCount} top={0} right={0} />}
+        </MakoButton>
+      ) : variant === 'icon' ? (
         <IconButton
           onClick={handleOpen}
           aria-label={locale.button}
