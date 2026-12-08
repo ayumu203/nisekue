@@ -235,7 +235,7 @@ builder.Services.AddScoped<PlayerJobService>();
 builder.Services.AddScoped<JobRoadmapService>();
 builder.Services.AddScoped<PlayerMoveSetService>();
 builder.Services.AddScoped<PlayerMoveSetSanitizer>();
-builder.Services.AddSingleton<PlayerPresenceTracker>();
+builder.Services.AddSingleton(_ => new PlayerPresenceTracker(TimeProvider.System));
 builder.Services.AddScoped<PlayerRebirthService>();
 builder.Services.AddScoped<PlayerDataResetService>();
 builder.Services.AddScoped<MarketPurchaseService>();
