@@ -31,7 +31,7 @@ internal static class MaintenanceEndpoints
                 return Results.Unauthorized();
             }
 
-            var count = playerPresenceTracker.CountOnlinePlayers();
+            var count = playerPresenceTracker.CountActivePlayers();
             return Results.Ok(new { count });
         }).ExcludeFromDescription();
 
