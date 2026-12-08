@@ -1,15 +1,6 @@
-import {
-  Alert,
-  Box,
-  CircularProgress,
-  IconButton,
-  Pagination,
-  Stack,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material'
-import { Link } from 'react-router-dom'
+import { Box, Stack, useMediaQuery, useTheme } from '@mui/material'
+import { Alert, Button, Pagination, Spinner } from '@bruceblay/materia-ui'
+import { useNavigate } from 'react-router-dom'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import useSWR from 'swr'
 import { createPlayer, getPlayer } from '@/api/player'
@@ -33,7 +24,12 @@ import locale from '../../locale/home/Home.json'
 import ChatMessages from '@/components/chat/ChatMessages'
 import ChatForm from '@/components/chat/ChatForm'
 import AnnouncementList from '@/components/common/AnnouncementList'
-import GamePanel from '@/components/common/GamePanel'
+import MakoPanel from '@/components/materia/MakoPanel'
+import MakoScope from '@/components/materia/MakoScope'
+import MakoText from '@/components/materia/MakoText'
+import { makoColors } from '@/components/materia/makoTheme'
+import { homePanelColors } from '@/constants/styles'
+import { toMakoAlertVariant, toMakoButtonVariant } from '@/components/materia/variants'
 import HomeStatusPanel from '@/components/home/HomeStatusPanel'
 import { GearIcon } from '@/components/home/StatusIcons'
 import { ChevronDownIcon, HomeIcon, SwapIcon } from '@/components/home/HomeIcons'
@@ -42,7 +38,6 @@ import LoginBonusButton from '@/components/loginbonus/LoginBonusButton'
 import MissionButton from '@/components/mission/MissionButton'
 import HomeMenuList from '@/components/home/HomeMenuList'
 import { buildHomeMenu, getTutorialOpenGroup, type HomeMenuGroupKey } from '@/components/home/homeMenu'
-import { homePanelColors } from '@/constants/styles'
 import { announcementTabLabel } from '@/lib/announcements'
 import { markAnnouncementsSeen } from '@/lib/announcementStorage'
 import {
@@ -55,7 +50,7 @@ import {
 } from '@/lib/tutorial'
 import SpotlightTutorial from '@/components/common/SpotlightTutorial'
 import tutorialLocale from '../../locale/tutorial/Tutorial.json'
-import { font, palette } from '@/theme/tokens'
+import { font } from '@/theme/tokens'
 import { useDailyLogin } from '@/hooks/useDailyLogin'
 
 // アンケートを案内するレベル
@@ -84,6 +79,7 @@ function Home() {
   // メニューで開いているグループ（育成・交流・その他のうち 1 つだけ）
   const [openMenuGroup, setOpenMenuGroup] = useState<HomeMenuGroupKey | null>(null)
   const theme = useTheme()
+  const navigate = useNavigate()
   // 最初の描画から正しい側を出す（チュートリアルのスポットライトが最初に測った要素を使い続けるため）
   const isDesktop = useMediaQuery(theme.breakpoints.up('sm'), { noSsr: true })
   const { canUseDebug } = useDebugStatus()
@@ -267,25 +263,24 @@ function Home() {
 
   if (isLoading) {
     return (
-      <Box minHeight="100vh" display="grid" sx={{ placeItems: 'center' }}>
-        <Stack direction="row" spacing={1} alignItems="center">
-          <CircularProgress size={20} />
-          <Typography>{locale.authLoading}</Typography>
-        </Stack>
-      </Box>
+      <MakoScope>
+        <Box minHeight="100vh" display="grid" sx={{ placeItems: 'center' }}>
+          <Spinner label={locale.authLoading} />
+        </Box>
+      </MakoScope>
     )
   }
 
   // 個人チャット・全体チャットの中身（PC とスマホで共通）
   const personalChatContent = isChatLoading ? (
     <Stack direction="row" spacing={1} alignItems="center">
-      <CircularProgress size={16} />
-      <Typography variant="body2">{locale.chatLoading}</Typography>
+      <Spinner />
+      <MakoText variant="body2">{locale.chatLoading}</MakoText>
     </Stack>
   ) : chatError ? (
-    <Alert severity="warning">{chatError.message}</Alert>
+    <Alert variant={toMakoAlertVariant('warning')}>{chatError.message}</Alert>
   ) : !player ? (
-    <Alert severity="warning">{locale.chatFetchInfoMissing}</Alert>
+    <Alert variant={toMakoAlertVariant('warning')}>{locale.chatFetchInfoMissing}</Alert>
   ) : (
     <Stack spacing={2}>
       <ChatForm
@@ -324,11 +319,11 @@ function Home() {
 
   const globalChatContent = isGlobalChatLoading ? (
     <Stack direction="row" spacing={1} alignItems="center">
-      <CircularProgress size={16} />
-      <Typography variant="body2">{locale.globalChatLoading}</Typography>
+      <Spinner />
+      <MakoText variant="body2">{locale.globalChatLoading}</MakoText>
     </Stack>
   ) : globalChatError ? (
-    <Alert severity="warning">{globalChatError.message}</Alert>
+    <Alert variant={toMakoAlertVariant('warning')}>{globalChatError.message}</Alert>
   ) : (
     <Stack spacing={2}>
       {globalChatPage === 1 && (
@@ -360,62 +355,64 @@ function Home() {
         }}
       />
       {(globalChatRoom?.totalCount ?? 0) > 100 && (
-        <Pagination
-          count={Math.ceil((globalChatRoom?.totalCount ?? 0) / 100)}
-          page={globalChatPage}
-          onChange={(_, page) => setGlobalChatPage(page)}
-          size="small"
-          sx={{ alignSelf: 'center' }}
-        />
+        <Box sx={{ alignSelf: 'center' }}>
+          <Pagination
+            pageCount={Math.ceil((globalChatRoom?.totalCount ?? 0) / 100)}
+            page={globalChatPage}
+            onPageChange={setGlobalChatPage}
+          />
+        </Box>
       )}
     </Stack>
   )
 
   const playerStatusContent = isPlayerLoading ? (
     <Stack direction="row" spacing={1} alignItems="center">
-      <CircularProgress size={16} />
-      <Typography variant="body2">{locale.playerLoading}</Typography>
+      <Spinner />
+      <MakoText variant="body2">{locale.playerLoading}</MakoText>
     </Stack>
   ) : playerError ? (
-    <Alert severity="warning">{playerError.message}</Alert>
+    <Alert variant={toMakoAlertVariant('warning')}>{playerError.message}</Alert>
   ) : null
 
   const chatPanel = (fillHeight: boolean) => (
-    <GamePanel
+    <MakoPanel
       fillHeight={fillHeight}
       title={chatTab === 'personal' ? locale.chatTabPersonal : locale.chatTabGlobal}
       aria-label={locale.chatTitle}
       collapsed={!fillHeight && isMobileChatCollapsed}
       action={
         <>
-          <IconButton
+          <Button
+            variant={toMakoButtonVariant('text')}
+            size="sm"
             aria-label={chatTab === 'personal' ? locale.chatSwitchToGlobal : locale.chatSwitchToPersonal}
             onClick={() => {
               setChatTab(chatTab === 'personal' ? 'global' : 'personal')
               setIsMobileChatCollapsed(false)
             }}
-            sx={{ width: 44, height: 44, borderRadius: 0, color: palette.white }}
           >
             <SwapIcon sx={{ fontSize: font.xxl }} />
-          </IconButton>
+          </Button>
           {/* スマホだけ：チャットを閉じて、下のお知らせまでスクロールせずに届くようにする */}
           {fillHeight ? null : (
-            <IconButton
+            <Button
+              variant={toMakoButtonVariant('text')}
+              size="sm"
               aria-label={isMobileChatCollapsed ? locale.chatExpand : locale.chatCollapse}
               aria-expanded={!isMobileChatCollapsed}
               onClick={() => setIsMobileChatCollapsed((collapsed) => !collapsed)}
-              sx={{ width: 44, height: 44, borderRadius: 0, color: palette.white }}
             >
               <ChevronDownIcon
                 sx={{ fontSize: font.xxl, transform: isMobileChatCollapsed ? 'none' : 'rotate(180deg)' }}
               />
-            </IconButton>
+            </Button>
           )}
         </>
       }
     >
       {chatTab === 'personal' ? personalChatContent : globalChatContent}
-    </GamePanel>
+    </MakoPanel>
   )
 
   // PC：上端の白いヘッダー＋上部だけオレンジの帯＋ステータス／チャット／お知らせの 3 列
@@ -425,23 +422,26 @@ function Home() {
         minHeight: '100dvh',
         display: 'flex',
         flexDirection: 'column',
-        background: `linear-gradient(${homePanelColors.topBand}, ${homePanelColors.topBand}) top / 100% 340px no-repeat, ${homePanelColors.ground}`,
+        backgroundColor: makoColors.ground,
       }}
     >
       {/* ほかの画面と同じく先頭に「ホームへ戻る」を置き、画面を移ってもメニューの並びと幅が変わらないようにする */}
-      <HomeHeaderMenu
-        primary={[{ key: 'home', label: locale.backToHome, icon: <HomeIcon />, to: '/' }, ...homeMenu.primary]}
-        groups={homeMenu.groups}
-        openGroup={openMenuGroup}
-        lockedGroup={tutorialOpenGroup}
-        onToggleGroup={toggleMenuGroup}
-        onCloseGroup={() => setOpenMenuGroup(null)}
-        gearIconId={gearIconId}
-        onGearClick={handleGearClick}
-        currentKey="home"
-        currentColor={homePanelColors.band}
-        loginBonusAutoOpen={tutorialStep === 'completed' && !showRebirthTutorial}
-      />
+      {/* ヘッダーは MUI のまま。materia-ui の文字の影（text-shadow）が継承されるので打ち消す */}
+      <Box sx={{ textShadow: 'none' }}>
+        <HomeHeaderMenu
+          primary={[{ key: 'home', label: locale.backToHome, icon: <HomeIcon />, to: '/' }, ...homeMenu.primary]}
+          groups={homeMenu.groups}
+          openGroup={openMenuGroup}
+          lockedGroup={tutorialOpenGroup}
+          onToggleGroup={toggleMenuGroup}
+          onCloseGroup={() => setOpenMenuGroup(null)}
+          gearIconId={gearIconId}
+          onGearClick={handleGearClick}
+          currentKey="home"
+          currentColor={homePanelColors.band}
+          loginBonusAutoOpen={tutorialStep === 'completed' && !showRebirthTutorial}
+        />
+      </Box>
       <Box
         sx={{
           flex: 1,
@@ -461,15 +461,15 @@ function Home() {
         }}
       >
         <Box sx={{ gridArea: 'status', minHeight: 0 }}>
-          <GamePanel title={player?.userName ?? locale.notSet} aria-label={locale.statusPanelLabel}>
+          <MakoPanel title={player?.userName ?? locale.notSet} aria-label={locale.statusPanelLabel}>
             {playerStatusContent ?? <HomeStatusPanel player={player} />}
-          </GamePanel>
+          </MakoPanel>
         </Box>
         <Box sx={{ gridArea: 'chat', minHeight: 0, minWidth: 0 }}>{chatPanel(true)}</Box>
         <Box sx={{ gridArea: 'news', minHeight: 0 }}>
-          <GamePanel title={announcementTabLabel}>
-            <AnnouncementList variant="list" />
-          </GamePanel>
+          <MakoPanel title={announcementTabLabel}>
+            <AnnouncementList variant="mako" />
+          </MakoPanel>
         </Box>
       </Box>
     </Box>
@@ -480,11 +480,11 @@ function Home() {
     <Box
       sx={{
         minHeight: '100dvh',
-        background: `linear-gradient(${homePanelColors.topBand}, ${homePanelColors.topBand}) top / 100% 220px no-repeat, ${homePanelColors.ground}`,
+        backgroundColor: makoColors.ground,
       }}
     >
       <Stack spacing={2} sx={{ p: 2 }}>
-        <GamePanel
+        <MakoPanel
           title={player?.userName ?? locale.notSet}
           aria-label={locale.statusPanelLabel}
           fillHeight={false}
@@ -492,21 +492,24 @@ function Home() {
             <>
               <LoginBonusButton variant="icon" autoOpen={tutorialStep === 'completed' && !showRebirthTutorial} />
               <MissionButton variant="icon" />
-              <IconButton
+              {/* materia-ui の Button はリンクにできない（component・asChild がない）ので、押したら移動する */}
+              <Button
                 id={gearIconId}
-                component={Link}
-                to="/player-setting"
+                variant={toMakoButtonVariant('text')}
+                size="sm"
                 aria-label="プレイヤー設定へ移動"
-                onClick={handleGearClick}
-                sx={{ width: 44, height: 44, borderRadius: 0, color: palette.white }}
+                onClick={() => {
+                  handleGearClick()
+                  navigate('/player-setting')
+                }}
               >
                 <GearIcon sx={{ fontSize: font.xxl }} />
-              </IconButton>
+              </Button>
             </>
           }
         >
           {playerStatusContent ?? <HomeStatusPanel player={player} compact />}
-        </GamePanel>
+        </MakoPanel>
         <HomeMenuList
           primary={homeMenu.primary}
           groups={homeMenu.groups}
@@ -515,16 +518,16 @@ function Home() {
           onToggleGroup={toggleMenuGroup}
         />
         {chatPanel(false)}
-        <GamePanel title={announcementTabLabel} fillHeight={false}>
-          <AnnouncementList variant="list" />
-        </GamePanel>
+        <MakoPanel title={announcementTabLabel} fillHeight={false}>
+          <AnnouncementList variant="mako" />
+        </MakoPanel>
       </Stack>
     </Box>
   )
 
   return (
     <>
-      {isDesktop ? desktopLayout : mobileLayout}
+      <MakoScope>{isDesktop ? desktopLayout : mobileLayout}</MakoScope>
       {tutorialStep === 'home-player-setting' && (
         <SpotlightTutorial targetId="tutorial-gear-btn" message={tutorialLocale.steps.homePlayerSetting.message} />
       )}

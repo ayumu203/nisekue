@@ -1,7 +1,9 @@
-import { Box, ButtonBase, Stack, SvgIcon, type SvgIconProps, Typography } from '@mui/material'
+import { Box, Stack, SvgIcon, type SvgIconProps } from '@mui/material'
+import { Button, Progress } from '@bruceblay/materia-ui'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { homePanelColors } from '@/constants/styles'
+import { makoColors } from '@/components/materia/makoTheme'
+import { toMakoButtonVariant, toMakoProgressVariant } from '@/components/materia/variants'
 import type { GetPlayerResponse } from '@/schema/player'
 import locale from '../../../locale/home/Home.json'
 import { resolveCharacterAssetPath, resolveStatusAssetPath } from '@/lib/assets'
@@ -12,7 +14,7 @@ import {
   formatExpProgress,
   formatStatusValue,
 } from '@/lib/playerStatus'
-import { font, palette } from '@/theme/tokens'
+import { font } from '@/theme/tokens'
 
 type HomeStatusPanelProps = {
   player: GetPlayerResponse | undefined
@@ -28,12 +30,14 @@ function StatLine({ label, value, rank }: { label: string; value: ReactNode; ran
       direction="row"
       alignItems="center"
       spacing={1.5}
-      sx={{ py: 1, borderBottom: `1px dotted ${homePanelColors.divider}` }}
+      sx={{ py: 1, borderBottom: `1px dotted ${makoColors.divider}` }}
     >
-      <Typography sx={{ flex: 1, fontSize: font.sm, color: homePanelColors.label }}>{label}</Typography>
-      <Typography sx={{ fontSize: font.md, fontWeight: 700, color: homePanelColors.text, whiteSpace: 'nowrap' }}>
+      <Box component="p" sx={{ m: 0, flex: 1, fontSize: font.sm, color: makoColors.label }}>
+        {label}
+      </Box>
+      <Box component="p" sx={{ m: 0, fontSize: font.md, fontWeight: 700, color: makoColors.ink, whiteSpace: 'nowrap' }}>
         {value}
-      </Typography>
+      </Box>
       {rank ? (
         <Box
           component="span"
@@ -69,10 +73,12 @@ function ChevronIcon(props: SvgIconProps) {
 function SmallStat({ label, value }: { label: string; value: ReactNode }) {
   return (
     <Stack direction="row" justifyContent="space-between" spacing={1}>
-      <Typography sx={{ fontSize: font.sm, color: homePanelColors.label }}>{label}</Typography>
-      <Typography sx={{ fontSize: font.md, fontWeight: 700, color: homePanelColors.text, whiteSpace: 'nowrap' }}>
+      <Box component="p" sx={{ m: 0, fontSize: font.sm, color: makoColors.label }}>
+        {label}
+      </Box>
+      <Box component="p" sx={{ m: 0, fontSize: font.md, fontWeight: 700, color: makoColors.ink, whiteSpace: 'nowrap' }}>
         {value}
-      </Typography>
+      </Box>
     </Stack>
   )
 }
@@ -155,34 +161,52 @@ export default function HomeStatusPanel({ player, compact = false }: HomeStatusP
           ) : null}
         </Box>
         <Stack sx={{ flex: 1, minWidth: 0 }} justifyContent="space-between" spacing={0.75}>
-          <Typography noWrap sx={{ fontSize: font.md, fontWeight: 700, color: homePanelColors.text }}>
+          <Box
+            component="p"
+            sx={{
+              m: 0,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              fontSize: font.md,
+              fontWeight: 700,
+              color: makoColors.ink,
+            }}
+          >
             {jobLabel}
-          </Typography>
+          </Box>
           <Stack direction="row" alignItems="baseline" spacing={1}>
-            <Typography sx={{ fontSize: font.sm, color: homePanelColors.label }}>{locale.labels.level}</Typography>
-            <Typography sx={{ fontSize: font.xl, fontWeight: 800, lineHeight: 1, color: homePanelColors.text }}>
+            <Box component="p" sx={{ m: 0, fontSize: font.sm, color: makoColors.label }}>
+              {locale.labels.level}
+            </Box>
+            <Box component="p" sx={{ m: 0, fontSize: font.xl, fontWeight: 800, lineHeight: 1, color: makoColors.ink }}>
               {player?.level ?? unknown}
-            </Typography>
+            </Box>
           </Stack>
           <Box>
             <Stack direction="row" justifyContent="space-between" spacing={1}>
-              <Typography sx={{ fontSize: font.sm, color: homePanelColors.label }}>{locale.labels.exp}</Typography>
-              <Typography
-                sx={{ fontSize: font.md, fontWeight: 700, color: homePanelColors.text, whiteSpace: 'nowrap' }}
+              <Box component="p" sx={{ m: 0, fontSize: font.sm, color: makoColors.label }}>
+                {locale.labels.exp}
+              </Box>
+              <Box
+                component="p"
+                sx={{
+                  m: 0,
+                  fontSize: font.md,
+                  fontWeight: 700,
+                  color: makoColors.ink,
+                  whiteSpace: 'nowrap',
+                }}
               >
                 {formatExpProgress(player?.exp, player?.requiredExpForNextLevel, unknown)}
-              </Typography>
+              </Box>
             </Stack>
-            <Box
-              role="progressbar"
-              aria-label={locale.labels.exp}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(expPercent)}
-              sx={{ mt: 0.5, height: 8, borderRadius: 999, backgroundColor: palette.cream, overflow: 'hidden' }}
-            >
-              <Box
-                sx={{ width: `${expPercent}%`, height: '100%', borderRadius: 999, backgroundColor: palette.yellow }}
+            <Box sx={{ mt: 0.5 }}>
+              <Progress
+                variant={toMakoProgressVariant('exp')}
+                value={Math.round(expPercent)}
+                max={100}
+                aria-label={locale.labels.exp}
               />
             </Box>
           </Box>
@@ -213,21 +237,15 @@ export default function HomeStatusPanel({ player, compact = false }: HomeStatusP
         </>
       ) : null}
       {compact ? (
-        <ButtonBase
+        <Button
+          variant={toMakoButtonVariant('text')}
+          size="sm"
           aria-expanded={isDetailOpen}
           aria-label={isDetailOpen ? locale.statusDetailsClose : locale.statusDetailsOpen}
           onClick={() => setIsDetailOpen((open) => !open)}
-          sx={{
-            // 箱の左右と下の余白を打ち消して、箱の下端いっぱいに置く
-            mx: -2,
-            mb: -2,
-            height: 40,
-            borderTop: `1px solid ${palette.cream}`,
-            color: homePanelColors.band,
-          }}
         >
           <ChevronIcon sx={{ fontSize: font.xxl, transform: isDetailOpen ? 'rotate(180deg)' : 'none' }} />
-        </ButtonBase>
+        </Button>
       ) : null}
     </Stack>
   )
