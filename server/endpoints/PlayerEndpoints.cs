@@ -568,7 +568,7 @@ internal static class PlayerEndpoints
                 }
 
                 var isListedForMarket = await dbContext.MarketListings
-                    .Where(x => x.PlayerEquipmentId == equipmentEntity.Id && x.ExpiresAt > now && x.RemainingQuantity > 0)
+                    .Where(x => x.PlayerEquipmentId == equipmentEntity.Id && x.RemainingQuantity > 0)
                     .AnyAsync();
                 if (isListedForMarket)
                 {
@@ -1108,7 +1108,7 @@ internal static class PlayerEndpoints
     {
         var listedEquipmentIds = await dbContext.MarketListings
             .AsNoTracking()
-            .Where(x => x.SellerId == playerId && x.ExpiresAt > DateTimeOffset.UtcNow && x.RemainingQuantity > 0 && x.PlayerEquipmentId != null)
+            .Where(x => x.SellerId == playerId && x.RemainingQuantity > 0 && x.PlayerEquipmentId != null)
             .Select(x => x.PlayerEquipmentId!.Value)
             .ToHashSetAsync();
         var equipmentCount = await dbContext.PlayerEquipments

@@ -117,7 +117,6 @@ export const marketListingViewSchema = z.object({
   sellerImagePath: z.string().nullable().optional(),
   quantity: z.number().int().min(0),
   unitPrice: z.number().int().min(1),
-  expiresAt: z.string().datetime({ offset: true }),
   listingCategory: marketListingCategorySchema,
   equipmentDetail: marketEquipmentDetailSchema.nullable().optional(),
 })
