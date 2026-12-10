@@ -55,8 +55,8 @@ function SectionCard({ heading, children }: { heading: string; children: ReactNo
   )
 }
 
-// カードの中の白い枠（スペシャルサンクスの URL の枠と同じ）
-function InnerBox({ label, children }: { label?: string; children: ReactNode }) {
+// お問い合わせのカードの中の白い枠（スペシャルサンクスの URL の枠と同じ）
+function InnerBox({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Paper
       variant="outlined"
@@ -69,11 +69,9 @@ function InnerBox({ label, children }: { label?: string; children: ReactNode }) 
       }}
     >
       <Stack spacing={0.5}>
-        {label ? (
-          <Typography variant="caption" color="text.secondary">
-            {label}
-          </Typography>
-        ) : null}
+        <Typography variant="caption" color="text.secondary">
+          {label}
+        </Typography>
         {children}
       </Stack>
     </Paper>
@@ -141,15 +139,13 @@ export default function LegalDocumentPage({ currentKey, document }: LegalDocumen
                 <SectionCard key={section.heading} heading={section.heading}>
                   <Paragraphs paragraphs={section.body} />
                   {section.items ? (
-                    <InnerBox>
-                      <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
-                        {section.items.map((item) => (
-                          <Typography key={item} component="li" variant="body2" sx={{ '& + &': { mt: 0.5 } }}>
-                            {item}
-                          </Typography>
-                        ))}
-                      </Box>
-                    </InnerBox>
+                    <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+                      {section.items.map((item) => (
+                        <Typography key={item} component="li" variant="body2" sx={{ '& + &': { mt: 0.5 } }}>
+                          {item}
+                        </Typography>
+                      ))}
+                    </Box>
                   ) : null}
                   <Paragraphs paragraphs={section.note} />
                 </SectionCard>
