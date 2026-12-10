@@ -8,6 +8,7 @@ using server.domain.player;
 using server.domain.quest;
 using server.domain.quest.enums;
 using server.infrastructure.quest.run;
+using server.shared.scheduling;
 using server.tests;
 using Xunit;
 
@@ -214,6 +215,67 @@ public class DbQuestRunRepositoryTests
         var expired = await repository.ListExpiredAsync(DateTimeOffset.UtcNow);
 
         expired.Should().ContainSingle().Which.FloorState.IsBossFloor.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task GetNextActionDeadlineAsync_ReturnsEarliestDeadlineOfInProgressRuns()
+    {
+        await using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        await using (var seedContext = TestHelpers.CreateSqliteDbContext(connection))
+        {
+            await seedContext.Database.EnsureCreatedAsync();
+        }
+
+        var repository = new DbQuestRunRepository(new TestHelpers.SqliteDbContextFactory(connection));
+        var now = DateTimeOffset.UtcNow;
+        await repository.SaveAsync(CreateRun(deadlineAt: now.AddSeconds(30)));
+        await repository.SaveAsync(CreateRun(deadlineAt: now.AddSeconds(10)));
+        // 終了したランは期限が早くても対象外。
+        var aborted = CreateRun(deadlineAt: now.AddSeconds(1));
+        aborted.Abort("test");
+        await repository.SaveAsync(aborted);
+
+        var nextDeadline = await repository.GetNextActionDeadlineAsync();
+
+        nextDeadline.Should().NotBeNull();
+        nextDeadline!.Value.Should().BeCloseTo(now.AddSeconds(10), TimeSpan.FromMilliseconds(1));
+    }
+
+    [Fact]
+    public async Task GetNextActionDeadlineAsync_WhenNoRunIsInProgress_ReturnsNull()
+    {
+        await using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        await using (var seedContext = TestHelpers.CreateSqliteDbContext(connection))
+        {
+            await seedContext.Database.EnsureCreatedAsync();
+        }
+
+        var repository = new DbQuestRunRepository(new TestHelpers.SqliteDbContextFactory(connection));
+
+        var nextDeadline = await repository.GetNextActionDeadlineAsync();
+
+        nextDeadline.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task SaveAsync_WithDeadlineSignal_NotifiesSignal()
+    {
+        await using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        await using (var seedContext = TestHelpers.CreateSqliteDbContext(connection))
+        {
+            await seedContext.Database.EnsureCreatedAsync();
+        }
+
+        var signal = new QuestRunDeadlineSignal();
+        var repository = new DbQuestRunRepository(new TestHelpers.SqliteDbContextFactory(connection), deadlineSignal: signal);
+        var notified = signal.WaitForNotifyAsync();
+
+        await repository.SaveAsync(CreateRun());
+
+        notified.IsCompleted.Should().BeTrue();
     }
 
     [Fact]

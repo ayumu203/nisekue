@@ -138,6 +138,10 @@ classDiagram
             <<Repository IF>>
             +Task~PetBattleRun?~ GetAsync(id: PetBattleRunId)
             +Task~PetBattleRun?~ GetByRoomIdAsync(roomId: PetBattleRoomId)
+            +Task~IReadOnlyList~PetBattleRun~~ ListExpiredAsync(now: DateTimeOffset)
+            %% 進行中のランの最も早い行動期限（期限の列だけ 1 行読む）。タイムアウト監視が次の期限まで待つために使う
+            +Task~DateTimeOffset?~ GetNextActionDeadlineAsync()
+            %% 保存後に PetBattleRunDeadlineSignal で待機中のタイムアウト監視を起こし、期限を取り直させる
             %% current turn のコマンドは差分同期し、解決済み turn の行は削除する
             +Task SaveAsync(run: PetBattleRun)
         }
