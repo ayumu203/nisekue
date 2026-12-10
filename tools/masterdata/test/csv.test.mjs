@@ -39,6 +39,29 @@ describe('tableToCsv', () => {
     assert.equal(csv, 'id,name,rate\n1,スライム,1.30\n2,ゴーレム,0.5\n')
   })
 
+  it('multilineText を付けると、セル内の改行を \\n に、\\ を \\\\ にして書き出す', () => {
+    const csv = tableToCsv(
+      [
+        ['step_key', 'message'],
+        ['a', '1行目\n2行目\r\n3行目'],
+        ['b', 'C:\\path'],
+      ],
+      'tutorial_messages',
+      { multilineText: true },
+    )
+    assert.equal(csv, 'step_key,message\na,1行目\\n2行目\\n3行目\nb,C:\\\\path\n')
+  })
+
+  it('multilineText でもカンマとヘッダーの改行はエラーにする', () => {
+    const tab = 'tutorial_messages'
+    assert.throws(() => tableToCsv([['key'], ['a,b']], tab, { multilineText: true }), /カンマ/)
+    assert.throws(() => tableToCsv([['ke\ny']], tab, { multilineText: true }), /改行/)
+  })
+
+  it('multilineText を付けないとセル内の改行はエラーのまま', () => {
+    assert.throws(() => tableToCsv([['key'], ['a\nb']], 'enemies'), /enemies!A2: セルに改行/)
+  })
+
   it('ヘッダーより右にデータがある行はセル位置付きでエラーにする', () => {
     assert.throws(() => tableToCsv([['id'], [1, 'x']], 'enemies'), /enemies!B2: ヘッダーより右/)
   })
