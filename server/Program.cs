@@ -49,6 +49,7 @@ using server.infrastructure.quest.run;
 using server.infrastructure.training;
 using server.infrastructure.treasuremap;
 using server.infrastructure.tutorial;
+using server.shared.scheduling;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -210,6 +211,7 @@ builder.Services.AddScoped<PetBattleSnapshotFactory>();
 builder.Services.AddScoped<PetBattleRunFactory>();
 builder.Services.AddScoped<PetBattleService>();
 builder.Services.AddScoped<PetBattleResponseMapper>();
+builder.Services.AddSingleton<PetBattleRunDeadlineSignal>();
 builder.Services.AddHostedService<PetBattleRunTimeoutBackgroundService>();
 builder.Services.AddScoped<BattleService>();
 builder.Services.AddScoped<QuestSnapshotFactory>();
@@ -224,6 +226,7 @@ builder.Services.AddScoped<QuestRoomService>();
 builder.Services.AddScoped<QuestRunService>();
 builder.Services.AddScoped<PetService>();
 builder.Services.AddScoped<QuestResponseMapper>();
+builder.Services.AddSingleton<QuestRunDeadlineSignal>();
 builder.Services.AddHostedService<QuestRunTimeoutBackgroundService>();
 builder.Services.AddScoped<TrainingBattleFactory>();
 builder.Services.AddScoped<TrainingOutcomeJudge>();

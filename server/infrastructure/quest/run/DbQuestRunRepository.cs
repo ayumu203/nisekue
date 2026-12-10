@@ -7,13 +7,15 @@ using server.domain.move;
 using server.domain.player;
 using server.domain.quest;
 using server.domain.quest.enums;
+using server.shared.scheduling;
 
 namespace server.infrastructure.quest.run;
 
 // stageRepository は、DB に持っていない「今のフロアがボスフロアか」をステージ定義から復元するために使う。
 public class DbQuestRunRepository(
     IDbContextFactory<AppDbContext> dbContextFactory,
-    IQuestStageRepository? stageRepository = null) : IQuestRunRepository
+    IQuestStageRepository? stageRepository = null,
+    QuestRunDeadlineSignal? deadlineSignal = null) : IQuestRunRepository
 {
     private const int SaveChatRetryCount = 3;
 
@@ -112,6 +114,20 @@ public class DbQuestRunRepository(
                 && participant.ParticipantStatus != (int)ParticipantStatus.Left
             select run.Id)
             .AnyAsync();
+    }
+
+    public async Task<DateTimeOffset?> GetNextActionDeadlineAsync()
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync();
+        // ix_quest_runs_status_deadline を使い、期限の列だけを 1 行読む。
+        var deadlines = await dbContext.QuestRuns
+            .AsNoTracking()
+            .Where(x => x.Status == (int)QuestRunStatus.InProgress)
+            .OrderBy(x => x.ActionDeadlineAt)
+            .Select(x => x.ActionDeadlineAt)
+            .Take(1)
+            .ToListAsync();
+        return deadlines.Count == 0 ? null : deadlines[0];
     }
 
     public async Task<IReadOnlyList<QuestRun>> ListExpiredAsync(DateTimeOffset now)
@@ -231,6 +247,9 @@ public class DbQuestRunRepository(
             run.SyncVersion(run.Version);
             run.MarkChatMessagesPersisted();
             run.MarkLastTurnResultsPersisted();
+
+            // 行動期限や状態が変わった可能性があるので、待機中のタイムアウト監視に期限を取り直させる。
+            deadlineSignal?.Notify();
         }
         catch (DbUpdateConcurrencyException ex)
         {

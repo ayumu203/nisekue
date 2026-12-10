@@ -25,6 +25,7 @@ internal sealed class FakeQuestInProgressGuard(bool isInQuest = false) : IQuestI
         public Task<QuestRun?> GetByRoomIdAsync(QuestRoomId roomId) => throw new NotSupportedException();
         public Task<QuestRun?> GetActiveByPlayerAsync(PlayerId playerId) => throw new NotSupportedException();
         public Task<IReadOnlyList<QuestRun>> ListExpiredAsync(DateTimeOffset now) => throw new NotSupportedException();
+        public Task<DateTimeOffset?> GetNextActionDeadlineAsync() => throw new NotSupportedException();
         public Task SaveAsync(QuestRun run) => throw new NotSupportedException();
         public Task SaveChatMessagesAsync(QuestRun run) => throw new NotSupportedException();
     }

@@ -2587,6 +2587,10 @@ public class QuestRunServiceTests
         public Task<IReadOnlyList<QuestRun>> ListExpiredAsync(DateTimeOffset now)
             => Task.FromResult<IReadOnlyList<QuestRun>>(StoredRun is not null && StoredRun.TurnState.ActionDeadlineAt <= now ? [StoredRun] : []);
 
+        public Task<DateTimeOffset?> GetNextActionDeadlineAsync()
+            => Task.FromResult<DateTimeOffset?>(
+                StoredRun is { Status: QuestRunStatus.InProgress } ? StoredRun.TurnState.ActionDeadlineAt : null);
+
         public Task SaveAsync(QuestRun run)
         {
             if (RemainingSaveFailures > 0)
