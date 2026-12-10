@@ -215,6 +215,7 @@ export const getPlayerResponseSchema = z
     userName: playerUserNameSchema.optional(),
     imagePath: z.string().min(1).nullable().optional(),
     endlessBestFloor: z.number().int().min(0).optional(),
+    questCooldownUntil: z.string().datetime({ offset: true }).nullable().optional(),
     job: playerJobSchema,
     jobProfiles: z.array(playerJobSchema),
     masteredJobs: z.array(playerJobSchema).default([]),

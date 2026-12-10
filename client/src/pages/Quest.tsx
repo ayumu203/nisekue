@@ -182,6 +182,7 @@ export default function Quest() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isStarting, setIsStarting] = useState(false)
   const [isCancellingRoom, setIsCancellingRoom] = useState(false)
+  const [isRetryingStage, setIsRetryingStage] = useState(false)
   const [selectedActionKind, setSelectedActionKind] = useState<QuestActionKind>('NormalAttack')
   const [selectedMoveId, setSelectedMoveId] = useState<number | ''>('')
   const [selectedTargetRow, setSelectedTargetRow] = useState<BattleRow | ''>('')
@@ -210,6 +211,7 @@ export default function Quest() {
     data: player,
     error: playerError,
     isLoading: isPlayerLoading,
+    isValidating: isPlayerValidating,
     mutate: mutatePlayer,
   } = useSWR(playerSWRKey, async () => {
     if (!session?.access_token) {
@@ -1068,6 +1070,14 @@ export default function Quest() {
     }
   }
 
+  function resetBattleInputs(): void {
+    setChatMessage('')
+    setSelectedActionKind('NormalAttack')
+    setSelectedMoveId('')
+    setSelectedTargetRow('')
+    setSelectedTargetColumn('')
+  }
+
   async function handleLeaveFinishedRun(): Promise<void> {
     if (session?.user.id) {
       clearPersistedQuestSession(session.user.id)
@@ -1076,11 +1086,66 @@ export default function Quest() {
     await refreshPlayerStatus()
     setCreatedRoom(null)
     setStartedRun(null)
-    setChatMessage('')
-    setSelectedActionKind('NormalAttack')
-    setSelectedMoveId('')
-    setSelectedTargetRow('')
-    setSelectedTargetColumn('')
+    resetBattleInputs()
+  }
+
+  // 結果画面の「再挑戦」。1 ルーム 1 出撃なので、同じステージ・同じモードで新しいルームを作る。
+  // ソロはそのまま出撃し、マルチ（オーナーのみ）は同じ参加制限で募集を始める。
+  async function handleRetryStage(): Promise<void> {
+    if (!session?.access_token) {
+      notify.error(locale.sessionInfoMissing)
+      return
+    }
+
+    if (!currentRoom || !currentRun) {
+      return
+    }
+
+    const retryMode = currentRoom.mode
+    const stageId = currentRun.stageId
+    setIsRetryingStage(true)
+
+    try {
+      const room = await createQuestRoom(
+        retryMode === 'Multi'
+          ? {
+              stageId,
+              mode: retryMode,
+              minRequiredLevel: currentRoom.restrictions.minRequiredLevel,
+              allowedPlayerIds: currentRoom.restrictions.allowedPlayers.map((allowedPlayer) => allowedPlayer.playerId),
+            }
+          : { stageId, mode: retryMode, minRequiredLevel: null, allowedPlayerIds: [] },
+        session.access_token,
+      )
+
+      // 「終了」で戻ったときも、同じステージとモードを選んだ状態にしておく
+      setSelectedStageId(stageId)
+      setMode(retryMode)
+      setMultiEntryView('create')
+      resetBattleInputs()
+
+      if (retryMode !== 'Solo') {
+        setCreatedRoom(room)
+        setStartedRun(null)
+        return
+      }
+
+      // ソロは作成と開始を続けて行い、募集中の画面を挟まずにバトル画面へ移る
+      try {
+        const run = await startQuestRoom(room.roomId, session.access_token)
+        setCreatedRoom({ ...room, status: 'Closed', closeReason: 'Started', canStart: false })
+        setStartedRun(run)
+      } catch (error) {
+        // 開始だけ失敗したときは、作ったルームの出発待ちの画面に移る（START から開始し直せる）
+        setCreatedRoom(room)
+        setStartedRun(null)
+        notify.error(error instanceof Error ? error.message : locale.startQuestFailed)
+      }
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : locale.createRoomFailed)
+    } finally {
+      setIsRetryingStage(false)
+    }
   }
 
   const showCreateSection = currentRoom == null && currentRun == null && !isRecoveringQuest && hasTriedQuestRecovery
@@ -1144,6 +1209,12 @@ export default function Quest() {
   const stageName = currentRunStage?.name ?? currentRoomStage?.name ?? null
   const isRunFinished = currentRun?.status === 'Succeeded' || currentRun?.status === 'Failed'
   const isRunInProgress = currentRun?.status === 'InProgress'
+  // 再挑戦はステージが今も選べるときだけ。マルチはパーティが別々のルームに分かれないよう、オーナーだけに出す
+  const canRetryStage =
+    isRunFinished &&
+    currentRoom != null &&
+    currentRunStage != null &&
+    (currentRoom.mode === 'Solo' || (player != null && currentRoom.ownerPlayerId === player.userId))
 
   // 画面の中身。PC は横に 2 列、スマホは縦に積む
   function renderColumns(main: ReactNode, side: ReactNode, sideWidth: number) {
@@ -1291,6 +1362,16 @@ export default function Quest() {
                   currentRunStage?.battlefieldImagePath ?? currentRoomStage?.battlefieldImagePath ?? null
                 }
                 endlessBestFloor={player?.endlessBestFloor}
+                retry={
+                  canRetryStage
+                    ? {
+                        cooldownUntil: player?.questCooldownUntil ?? null,
+                        isCooldownLoading: isPlayerValidating,
+                        isSubmitting: isRetryingStage,
+                        onRetry: () => void handleRetryStage(),
+                      }
+                    : null
+                }
                 onLeaveFinishedRun={handleLeaveFinishedRun}
                 locale={locale}
               />

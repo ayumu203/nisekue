@@ -105,6 +105,8 @@
   "finishedRunActionsTitle": "冒険終了後の操作",
   "finishedRunActionsSubtitle": "結果確認後にこの冒険表示を閉じて、ルーム作成画面へ戻れます。",
   "leaveFinishedRun": "終了",
+  "retryStage": "再挑戦",
+  "retryStageCooldown": "あと {{seconds}} 秒",
   "pendingCommandTitle": "送信済みコマンド",
   "petDeploymentLabel": "ペット出撃中 残り{{turns}}ターン",
   "pendingCommandEmpty": "未送信",
