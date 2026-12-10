@@ -37,6 +37,8 @@ type QuestRoomLobbySectionProps = {
   isSavingFormation: boolean
   onPositionDraftChange: (participantId: string, nextPosition: { row: BattleRow; column: BattleColumn }) => void
   onStartQuest: () => void | Promise<void>
+  // 「START」ボタンの id（チュートリアルで指すとき）
+  startButtonId?: string
   onCancelRoom: () => void | Promise<void>
   // 隊列の確認と配置変更（START・CANCEL）をどの箱に置くかは画面側で決める
   renderLayout: (parts: { info: ReactNode; editor: ReactNode; editorTitle: string }) => ReactNode
@@ -60,6 +62,7 @@ export default function QuestRoomLobbySection({
   isSavingFormation,
   onPositionDraftChange,
   onStartQuest,
+  startButtonId,
   onCancelRoom,
   renderLayout,
 }: QuestRoomLobbySectionProps) {
@@ -293,6 +296,7 @@ export default function QuestRoomLobbySection({
       {isOwner ? (
         <Stack direction="row" spacing={1.5} sx={{ pt: 0.5 }}>
           <Button
+            id={startButtonId}
             variant="contained"
             startIcon={<PlayArrowIcon sx={{ fontSize: font.xl }} />}
             onClick={() => void onStartQuest()}

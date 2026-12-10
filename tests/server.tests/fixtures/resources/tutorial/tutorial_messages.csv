@@ -22,6 +22,10 @@ trainingToLv7,instructor,次はレベル7を目指すよ！,OK
 trainingQuestGuide,instructor,やるじゃないか！これでクエストに挑戦できるよ。\nホームへ戻りな。,次へ
 homeQuest,receptionist,次は「クエスト」を見てみましょう！,
 questInfo,captain,クエストへようこそ！\nクエストでは装備や転職アイテム、Goldなどが得られるんだ。,次へ
+questSolo,captain,まずはミュータウンにソロで挑戦してみよう！「ソロ」を選んで「募集開始」だ。,
+questStart,captain,準備ができたら「START」で出発だ！,
+questBattle,captain,行動を選んで「決定」を押すと、ターンが進むぞ。,OK
+questResult,captain,おつかれさん！手に入れたものは「アイテム」で確かめられるぞ。,次へ
 questToHome,captain,準備ができたら、いつでも来てくれ。,
 homeMoveSetting,receptionist,次は「技の設定」を見てみましょう。技の順番を並べ替えられますよ。,
 moveSettingInfo,mage,ここでは技の情報確認や順序の変更が出来るわ。\n覚えた技が10を超えると、古い技から消えるから注意しなさい！！,次へ

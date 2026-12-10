@@ -31,6 +31,8 @@ type SpotlightTutorialProps = {
   padding?: number
   // 周りを暗くするか。ほかの所も自由に操作してよい場面では false にして、枠と矢印だけで示す
   dimBackground?: boolean
+  // 吹き出しのウィンドウを出すか。読み終えて閉じたあとも、枠と矢印だけ残して押す場所を示すときに false にする
+  showWindow?: boolean
 }
 
 type SpotlightTutorialViewProps = Omit<SpotlightTutorialProps, 'messageKey'> & {
@@ -105,11 +107,26 @@ const renderPhrases = (text: string) =>
     </Fragment>
   ))
 
-function useTargetRect(targetId: string | undefined, padding: number): TargetRect | null {
+// 指す要素が画面からはみ出しているときは、画面の中央まで一度だけスクロールする
+function scrollIntoViewIfOutside(el: HTMLElement, r: DOMRect): void {
+  const isOutside = r.top < 0 || r.bottom > window.innerHeight || r.left < 0 || r.right > window.innerWidth
+  if (!isOutside) {
+    return
+  }
+
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  // 画面より高い要素は上端が見えるように、それ以外は中央に置く
+  const block = r.height > window.innerHeight ? 'start' : 'center'
+  el.scrollIntoView({ block, inline: 'nearest', behavior: prefersReducedMotion ? 'auto' : 'smooth' })
+}
+
+function useTargetRect(targetId: string | undefined, padding: number, scrollToTarget = false): TargetRect | null {
   const [rect, setRect] = useState<TargetRect | null>(null)
 
   useLayoutEffect(() => {
     if (!targetId) return
+
+    let hasScrolled = false
 
     function measure() {
       const el = document.getElementById(targetId!)
@@ -119,6 +136,10 @@ function useTargetRect(targetId: string | undefined, padding: number): TargetRec
       }
 
       const r = el.getBoundingClientRect()
+      if (scrollToTarget && !hasScrolled) {
+        hasScrolled = true
+        scrollIntoViewIfOutside(el, r)
+      }
       const next = {
         top: r.top - padding,
         left: r.left - padding,
@@ -168,7 +189,7 @@ function useTargetRect(targetId: string | undefined, padding: number): TargetRec
       mutationObserver.disconnect()
       if (frame) cancelAnimationFrame(frame)
     }
-  }, [targetId, padding])
+  }, [targetId, padding, scrollToTarget])
 
   return targetId ? rect : null
 }
@@ -212,11 +233,13 @@ function SpotlightTutorialView({
   guide,
   dimBackground = true,
   pointerTargetId,
+  showWindow = true,
 }: SpotlightTutorialViewProps) {
   const guideInfo = TUTORIAL_GUIDES[guide]
   const portraitPlacement = getGuidePortraitPlacement(guideInfo)
-  const targetRect = useTargetRect(targetId, padding)
-  const pointerTargetRect = useTargetRect(pointerTargetId, 4)
+  // 矢印の指し先があればそちらを、なければ枠で囲む要素を画面に入れる
+  const targetRect = useTargetRect(targetId, padding, !pointerTargetId)
+  const pointerTargetRect = useTargetRect(pointerTargetId, 4, true)
   const { session } = useAuth()
   const { canUseDebug } = useDebugStatus()
   const userId = session?.user.id ?? null
@@ -321,167 +344,169 @@ function SpotlightTutorialView({
         </>
       )}
 
-      <Box
-        sx={{
-          position: 'absolute',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          width: 'calc(100% - 24px)',
-          maxWidth: 760,
-          ...((pointerTargetRect ? pointerDirection === 'down' : isTargetInLowerHalf) ? { top: 28 } : { bottom: 20 }),
-          pointerEvents: 'auto',
-        }}
-      >
+      {showWindow && (
         <Box
-          role="dialog"
-          aria-label={guideInfo.name}
           sx={{
-            display: 'flex',
-            gap: { xs: 1.5, sm: 2.5 },
-            alignItems: 'stretch',
-            py: { xs: 2, sm: 2.5 },
-            px: { xs: 2, sm: 2.5 },
-            backgroundColor: WINDOW_COLOR,
-            border: `3px solid ${WINDOW_BORDER_COLOR}`,
-            outline: `3px solid ${WINDOW_OUTLINE_COLOR}`,
-            borderRadius: '8px',
+            position: 'absolute',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            width: 'calc(100% - 24px)',
+            maxWidth: 760,
+            ...((pointerTargetRect ? pointerDirection === 'down' : isTargetInLowerHalf) ? { top: 28 } : { bottom: 20 }),
+            pointerEvents: 'auto',
           }}
         >
           <Box
+            role="dialog"
+            aria-label={guideInfo.name}
             sx={{
-              flexShrink: 0,
-              width: portraitSize.width,
-              minHeight: portraitSize.minHeight,
-              position: 'relative',
-              boxSizing: 'border-box',
-              overflow: 'hidden',
-              backgroundColor: palette.cream,
-              border: `2px solid ${WINDOW_BORDER_COLOR}`,
-              borderRadius: '6px',
+              display: 'flex',
+              gap: { xs: 1.5, sm: 2.5 },
+              alignItems: 'stretch',
+              py: { xs: 2, sm: 2.5 },
+              px: { xs: 2, sm: 2.5 },
+              backgroundColor: WINDOW_COLOR,
+              border: `3px solid ${WINDOW_BORDER_COLOR}`,
+              outline: `3px solid ${WINDOW_OUTLINE_COLOR}`,
+              borderRadius: '8px',
             }}
           >
             <Box
-              component="img"
-              src={resolvePublicAssetPath(guideInfo.image)}
-              alt=""
-              aria-hidden="true"
               sx={{
-                position: 'absolute',
-                top: 0,
-                left: `${portraitPlacement.left * 100}%`,
-                width: `${guideInfo.zoom * 100}%`,
-                maxWidth: 'none',
-                // margin の % は親の横幅が基準なので、顔の高さを枠の横幅に対する割合で合わせられる
-                mt: `${portraitPlacement.top * 100}%`,
-              }}
-            />
-          </Box>
-
-          <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-            <Typography
-              component="p"
-              sx={{
-                mb: 0.75,
-                fontSize: { xs: font.xl, sm: font.xxl },
-                fontWeight: 700,
-                lineHeight: 1.2,
-                letterSpacing: '0.05em',
-                color: guideInfo.nameColor,
-              }}
-            >
-              {guideInfo.name}
-            </Typography>
-            <Box
-              sx={{
+                flexShrink: 0,
+                width: portraitSize.width,
+                minHeight: portraitSize.minHeight,
                 position: 'relative',
-                px: { xs: 1.5, sm: 2.5 },
-                py: { xs: 1, sm: 1.5 },
-                backgroundColor: BUBBLE_COLOR,
-                borderRadius: '14px',
-                // 立ち絵の方を向いた吹き出しのしっぽ
-                '&::before': {
-                  content: '""',
-                  position: 'absolute',
-                  top: { xs: 14, sm: 18 },
-                  left: -11,
-                  borderStyle: 'solid',
-                  borderWidth: '8px 12px 8px 0',
-                  borderColor: `transparent ${BUBBLE_COLOR} transparent transparent`,
-                },
+                boxSizing: 'border-box',
+                overflow: 'hidden',
+                backgroundColor: palette.cream,
+                border: `2px solid ${WINDOW_BORDER_COLOR}`,
+                borderRadius: '6px',
               }}
             >
-              <Typography
+              <Box
+                component="img"
+                src={resolvePublicAssetPath(guideInfo.image)}
+                alt=""
+                aria-hidden="true"
                 sx={{
-                  color: BUBBLE_TEXT_COLOR,
-                  wordBreak: 'keep-all',
-                  overflowWrap: 'anywhere',
-                  lineHeight: 1.7,
-                  fontSize: { xs: font.md, sm: font.xl },
+                  position: 'absolute',
+                  top: 0,
+                  left: `${portraitPlacement.left * 100}%`,
+                  width: `${guideInfo.zoom * 100}%`,
+                  maxWidth: 'none',
+                  // margin の % は親の横幅が基準なので、顔の高さを枠の横幅に対する割合で合わせられる
+                  mt: `${portraitPlacement.top * 100}%`,
+                }}
+              />
+            </Box>
+
+            <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+              <Typography
+                component="p"
+                sx={{
+                  mb: 0.75,
+                  fontSize: { xs: font.xl, sm: font.xxl },
+                  fontWeight: 700,
+                  lineHeight: 1.2,
+                  letterSpacing: '0.05em',
+                  color: guideInfo.nameColor,
                 }}
               >
-                {renderPhrases(message)}
+                {guideInfo.name}
               </Typography>
-              {subMessage && (
+              <Box
+                sx={{
+                  position: 'relative',
+                  px: { xs: 1.5, sm: 2.5 },
+                  py: { xs: 1, sm: 1.5 },
+                  backgroundColor: BUBBLE_COLOR,
+                  borderRadius: '14px',
+                  // 立ち絵の方を向いた吹き出しのしっぽ
+                  '&::before': {
+                    content: '""',
+                    position: 'absolute',
+                    top: { xs: 14, sm: 18 },
+                    left: -11,
+                    borderStyle: 'solid',
+                    borderWidth: '8px 12px 8px 0',
+                    borderColor: `transparent ${BUBBLE_COLOR} transparent transparent`,
+                  },
+                }}
+              >
                 <Typography
                   sx={{
-                    color: palette.brown900,
+                    color: BUBBLE_TEXT_COLOR,
                     wordBreak: 'keep-all',
                     overflowWrap: 'anywhere',
                     lineHeight: 1.7,
-                    fontSize: { xs: font.sm, sm: font.md },
-                    mt: 1,
-                    pt: 1,
-                    borderTop: `1px dashed ${withAlpha(palette.brown900, 0.25)}`,
+                    fontSize: { xs: font.md, sm: font.xl },
                   }}
                 >
-                  {renderPhrases(subMessage)}
+                  {renderPhrases(message)}
                 </Typography>
-              )}
-            </Box>
-            {((showDismiss && onDismiss) || (canUseDebug && userId)) && (
-              <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 1, mt: 1.5 }}>
-                {canUseDebug && userId && (
-                  <Button
-                    size="small"
-                    variant="text"
-                    onClick={handleSkip}
-                    sx={{ color: palette.cream, fontSize: { xs: font.sm, sm: font.md } }}
-                  >
-                    {tutorialLocale.debugSkip}
-                  </Button>
-                )}
-                {showDismiss && onDismiss && (
-                  <Button
-                    size="small"
-                    variant="contained"
-                    onClick={onDismiss}
+                {subMessage && (
+                  <Typography
                     sx={{
-                      '&&': {
-                        borderRadius: 999,
-                        backgroundColor: ACCENT_COLOR,
-                        borderColor: WINDOW_BORDER_COLOR,
-                        color: ACCENT_TEXT_COLOR,
-                        boxShadow: 'none',
-                        fontSize: { xs: font.sm, sm: font.md },
-                        px: { xs: 2, sm: 2.5 },
-                      },
+                      color: palette.brown900,
+                      wordBreak: 'keep-all',
+                      overflowWrap: 'anywhere',
+                      lineHeight: 1.7,
+                      fontSize: { xs: font.sm, sm: font.md },
+                      mt: 1,
+                      pt: 1,
+                      borderTop: `1px dashed ${withAlpha(palette.brown900, 0.25)}`,
                     }}
                   >
-                    {dismissLabel}
-                    <Box
-                      component="span"
-                      aria-hidden="true"
-                      sx={{ ml: 0.75, animation: `${blink} 1s steps(1) infinite`, ...reducedMotionSx }}
-                    >
-                      ▼
-                    </Box>
-                  </Button>
+                    {renderPhrases(subMessage)}
+                  </Typography>
                 )}
               </Box>
-            )}
+              {((showDismiss && onDismiss) || (canUseDebug && userId)) && (
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 1, mt: 1.5 }}>
+                  {canUseDebug && userId && (
+                    <Button
+                      size="small"
+                      variant="text"
+                      onClick={handleSkip}
+                      sx={{ color: palette.cream, fontSize: { xs: font.sm, sm: font.md } }}
+                    >
+                      {tutorialLocale.debugSkip}
+                    </Button>
+                  )}
+                  {showDismiss && onDismiss && (
+                    <Button
+                      size="small"
+                      variant="contained"
+                      onClick={onDismiss}
+                      sx={{
+                        '&&': {
+                          borderRadius: 999,
+                          backgroundColor: ACCENT_COLOR,
+                          borderColor: WINDOW_BORDER_COLOR,
+                          color: ACCENT_TEXT_COLOR,
+                          boxShadow: 'none',
+                          fontSize: { xs: font.sm, sm: font.md },
+                          px: { xs: 2, sm: 2.5 },
+                        },
+                      }}
+                    >
+                      {dismissLabel}
+                      <Box
+                        component="span"
+                        aria-hidden="true"
+                        sx={{ ml: 0.75, animation: `${blink} 1s steps(1) infinite`, ...reducedMotionSx }}
+                      >
+                        ▼
+                      </Box>
+                    </Button>
+                  )}
+                </Box>
+              )}
+            </Box>
           </Box>
         </Box>
-      </Box>
+      )}
     </Box>
   )
 }

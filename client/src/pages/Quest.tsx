@@ -32,7 +32,7 @@ import {
 import { Link } from 'react-router-dom'
 import GamePanel from '@/components/common/GamePanel'
 import SpotlightTutorial from '@/components/common/SpotlightTutorial'
-import { getTutorialStep, setTutorialStep } from '@/lib/tutorial'
+import { getTutorialStep, setTutorialStep, type TutorialStep } from '@/lib/tutorial'
 import QuestRoomCreateSection from '@/components/quest/QuestRoomCreateSection'
 import QuestRoomLobbySection from '@/components/quest/QuestRoomLobbySection'
 import QuestMultiRoomList from '@/components/quest/QuestMultiRoomList'
@@ -41,7 +41,12 @@ import QuestLastTurnResultsPanel from '@/components/quest/QuestLastTurnResultsPa
 import QuestRunResultPanel from '@/components/quest/QuestRunResultPanel'
 import HomeHeaderMenu from '@/components/home/HomeHeaderMenu'
 import { HomeFilledIcon, HomeIcon } from '@/components/home/HomeIcons'
-import { buildHomeMenu, type HomeMenuGroupKey, type HomeMenuItem } from '@/components/home/homeMenu'
+import {
+  buildHomeMenu,
+  getTutorialOpenGroup,
+  type HomeMenuGroupKey,
+  type HomeMenuItem,
+} from '@/components/home/homeMenu'
 import { useDebugStatus } from '@/hooks/useDebugStatus'
 import { useAuth } from '@/contexts/useAuth'
 import { useNotify } from '@/contexts/useNotify'
@@ -134,13 +139,17 @@ export default function Quest() {
     }
 
     const step = getTutorialStep(tutorialUserId)
-    if (step === 'home-quest') {
+    // ホームから来たときも、PC で訓練場のヘッダーから直接来たときも、クエストの案内から始める
+    if (step === 'home-quest' || step === 'training-quest-guide') {
       setTutorialStep(tutorialUserId, 'quest-info')
       setTutorialStepState('quest-info')
     } else {
       setTutorialStepState(step)
     }
   }, [tutorialUserId])
+
+  // バトル中の案内を「OK」で閉じたか。閉じたあとは自由に遊べるように出さない
+  const [isBattleGuideClosed, setIsBattleGuideClosed] = useState(false)
 
   function advanceTutorial(next: Parameters<typeof setTutorialStep>[1]): void {
     if (!tutorialUserId) {
@@ -1087,6 +1096,32 @@ export default function Quest() {
   const showWaitingSection = currentRoom != null && currentRun == null
   const showRunSection = currentRun != null
 
+  // クエストを 1 回遊ぶ案内。画面の状態（ルーム作成・出発待ち・バトル中・結果）に合わせて段階を進める。
+  // 途中で画面を離れて、遊んでいるクエストがないまま戻ってきたときは、ルームの作成からやり直す
+  const questPlayTutorialStep: TutorialStep | null =
+    currentRun?.status === 'Succeeded' || currentRun?.status === 'Failed'
+      ? 'quest-result'
+      : currentRun?.status === 'InProgress'
+        ? 'quest-battle'
+        : showWaitingSection
+          ? 'quest-start'
+          : showCreateSection
+            ? 'quest-solo'
+            : null
+  useEffect(() => {
+    if (!tutorialUserId || !questPlayTutorialStep) {
+      return
+    }
+
+    if (
+      (tutorialStep === 'quest-solo' || tutorialStep === 'quest-start' || tutorialStep === 'quest-battle') &&
+      tutorialStep !== questPlayTutorialStep
+    ) {
+      setTutorialStep(tutorialUserId, questPlayTutorialStep)
+      setTutorialStepState(questPlayTutorialStep)
+    }
+  }, [questPlayTutorialStep, tutorialStep, tutorialUserId])
+
   if (isLoading) {
     return (
       <Box minHeight="100vh" display="grid" sx={{ placeItems: 'center' }}>
@@ -1098,7 +1133,9 @@ export default function Quest() {
     )
   }
 
-  const tutorialHomeButtonId = tutorialStep === 'quest-to-home' ? 'tutorial-home-btn-quest' : undefined
+  // クエストの案内を終えて次へ移る段階。スマホはホームへ戻るボタンを、PC はヘッダーの「育成 > スキル」を指す
+  const tutorialHomeButtonId = !isDesktop && tutorialStep === 'quest-to-home' ? 'tutorial-home-btn-quest' : undefined
+  const toNextTutorialTargetId = isDesktop ? 'tutorial-move-setting-btn' : 'tutorial-home-btn-quest'
   const handleHomeClick = () => {
     if (tutorialStep === 'quest-to-home') {
       advanceTutorial('home-move-setting')
@@ -1108,7 +1145,7 @@ export default function Quest() {
   // PC のヘッダーメニュー。ホームと同じ項目の先頭に「ホーム」を足し、今いるクエストを帯の色で示す
   const homeMenu = buildHomeMenu({
     userId: tutorialUserId,
-    tutorialStep: null,
+    tutorialStep: isDesktop ? tutorialStep : null,
     showRebirthTutorial: false,
     showSurveyGuide: false,
     onSurveyClick: () => {},
@@ -1218,6 +1255,7 @@ export default function Quest() {
         onModeChange={setMode}
         onRestrictionsChange={handleRestrictionsChange}
         onCreateRoom={handleCreateRoom}
+        createButtonId={tutorialStep === 'quest-solo' ? 'tutorial-quest-create-btn' : undefined}
         // PC は画面の高さに入るだけのステージを 1 ページに出す
         // スマホは上に背景と敵、下の白地に名前とボタンを置いたカードを 1 列に並べる
         stagePageSize={isWide ? desktopStagePageSize : 3}
@@ -1262,6 +1300,7 @@ export default function Quest() {
         void handleSaveFormation(nextDrafts)
       }}
       onStartQuest={handleStartQuest}
+      startButtonId={tutorialStep === 'quest-start' ? 'tutorial-quest-start-btn' : undefined}
       onCancelRoom={handleCancelRoom}
       renderLayout={({ info, editor, editorTitle }) =>
         renderColumns(
@@ -1342,6 +1381,7 @@ export default function Quest() {
                   onTargetRowChange={setSelectedTargetRow}
                   onTargetColumnChange={setSelectedTargetColumn}
                   onSubmitCommand={handleSubmitCommand}
+                  submitButtonId={tutorialStep === 'quest-battle' ? 'tutorial-quest-submit-btn' : undefined}
                   locale={locale}
                 />
               </GamePanel>,
@@ -1394,7 +1434,7 @@ export default function Quest() {
           primary={[homeMenuItem, ...homeMenu.primary]}
           groups={homeMenu.groups}
           openGroup={openMenuGroup}
-          lockedGroup={null}
+          lockedGroup={getTutorialOpenGroup(tutorialStep, false, false)}
           onToggleGroup={(key) => setOpenMenuGroup((current) => (current === key ? null : key))}
           onCloseGroup={() => setOpenMenuGroup(null)}
           currentKey="quest"
@@ -1423,10 +1463,28 @@ export default function Quest() {
         {runContent}
       </Box>
       {tutorialStep === 'quest-info' && (
-        <SpotlightTutorial messageKey="questInfo" showDismiss onDismiss={() => advanceTutorial('quest-to-home')} />
+        <SpotlightTutorial messageKey="questInfo" showDismiss onDismiss={() => advanceTutorial('quest-solo')} />
+      )}
+      {tutorialStep === 'quest-solo' && (
+        <SpotlightTutorial targetId="tutorial-quest-create-btn" messageKey="questSolo" dimBackground={false} />
+      )}
+      {tutorialStep === 'quest-start' && (
+        <SpotlightTutorial targetId="tutorial-quest-start-btn" messageKey="questStart" />
+      )}
+      {tutorialStep === 'quest-battle' && !isBattleGuideClosed && (
+        <SpotlightTutorial
+          targetId="tutorial-quest-submit-btn"
+          messageKey="questBattle"
+          dimBackground={false}
+          showDismiss
+          onDismiss={() => setIsBattleGuideClosed(true)}
+        />
+      )}
+      {tutorialStep === 'quest-result' && (
+        <SpotlightTutorial messageKey="questResult" showDismiss onDismiss={() => advanceTutorial('quest-to-home')} />
       )}
       {tutorialStep === 'quest-to-home' && (
-        <SpotlightTutorial targetId="tutorial-home-btn-quest" messageKey="questToHome" />
+        <SpotlightTutorial targetId={toNextTutorialTargetId} messageKey="questToHome" />
       )}
     </Box>
   )
