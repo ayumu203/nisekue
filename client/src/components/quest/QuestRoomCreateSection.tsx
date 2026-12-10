@@ -27,6 +27,8 @@ type QuestRoomCreateSectionProps = {
   onModeChange: (mode: CreateQuestRoomRequest['mode']) => void
   onRestrictionsChange: (value: string, nextAllowedPlayerIds: string[]) => void
   onCreateRoom: () => void | Promise<void>
+  // 「募集開始」ボタンの id（チュートリアルで指すとき）
+  createButtonId?: string
   // 1 ページに出すステージの数と、横に並べる列の数（PC は 2 列で多めに出す）
   stagePageSize?: number
   stageColumns?: number
@@ -76,6 +78,7 @@ export default function QuestRoomCreateSection({
   onModeChange,
   onRestrictionsChange,
   onCreateRoom,
+  createButtonId,
   stagePageSize = 3,
   stageColumns = 1,
   compactCards = false,
@@ -179,6 +182,7 @@ export default function QuestRoomCreateSection({
           {locale.editRestrictions}
         </Button>
         <Button
+          id={createButtonId}
           variant="contained"
           onClick={() => void onCreateRoom()}
           disabled={isCreateDisabled}

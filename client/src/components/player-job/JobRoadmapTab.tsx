@@ -24,6 +24,8 @@ interface JobRoadmapTabProps {
   isWide: boolean
   // 箱をすぐ上のタブの帯とつなげる（スマホ）
   attachToTabs: boolean
+  // 全体の id（チュートリアルで枠を付けるとき）
+  id?: string
 }
 
 type NodeState = 'unlocked' | 'canUnlock' | 'locked'
@@ -32,7 +34,7 @@ function stateOf(entry: JobRoadmapListEntry): NodeState {
   return entry.isUnlocked ? 'unlocked' : entry.canUnlock ? 'canUnlock' : 'locked'
 }
 
-export default function JobRoadmapTab({ player, onPlayerChanged, isWide, attachToTabs }: JobRoadmapTabProps) {
+export default function JobRoadmapTab({ player, onPlayerChanged, isWide, attachToTabs, id }: JobRoadmapTabProps) {
   const { session } = useAuth()
   const accessToken = session?.access_token ?? null
   const [selectedJobId, setSelectedJobId] = useState<number | null>(player.job.value)
@@ -104,7 +106,7 @@ export default function JobRoadmapTab({ player, onPlayerChanged, isWide, attachT
   ) : null
 
   return (
-    <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+    <Box id={id} sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
       {isWide ? (
         <Box
           sx={{
@@ -148,6 +150,7 @@ export default function JobRoadmapTab({ player, onPlayerChanged, isWide, attachT
             <RoadmapRankList
               entries={entries}
               selectedJobId={sheetOpen ? selectedJobId : null}
+              currentJobId={player.job.value}
               masteredCodes={masteredCodes}
               onSelect={handleSelect}
             />
@@ -483,11 +486,14 @@ function JobPill({
 function RoadmapRankList({
   entries,
   selectedJobId,
+  currentJobId,
   masteredCodes,
   onSelect,
 }: {
   entries: JobRoadmapListEntry[]
   selectedJobId: number | null
+  // 今の職業。ロードマップを解放していなくても「現在の職業」の印で示す
+  currentJobId: number
   masteredCodes: Set<string>
   onSelect: (jobId: number) => void
 }) {
@@ -524,6 +530,7 @@ function RoadmapRankList({
                   key={entry.jobId}
                   entry={entry}
                   isSelected={entry.jobId === selectedJobId}
+                  isCurrent={entry.jobId === currentJobId}
                   isMastered={masteredCodes.has(entry.jobCode)}
                   onSelect={() => onSelect(entry.jobId)}
                   sx={{ position: 'relative', minWidth: 0 }}

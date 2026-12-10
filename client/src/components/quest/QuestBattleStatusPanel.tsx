@@ -66,6 +66,8 @@ type QuestBattleStatusPanelProps = {
   onTargetRowChange: (row: BattleRow | '') => void
   onTargetColumnChange: (column: BattleColumn | '') => void
   onSubmitCommand: () => void | Promise<void>
+  // 「決定」ボタンの id（チュートリアルで指すとき）
+  submitButtonId?: string
   locale: {
     runStatus: Record<'InProgress' | 'Succeeded' | 'Failed' | 'Aborted', string>
     waitingParticipantsLabel: string
@@ -495,6 +497,7 @@ export default function QuestBattleStatusPanel({
   onTargetRowChange,
   onTargetColumnChange,
   onSubmitCommand,
+  submitButtonId,
   locale,
 }: QuestBattleStatusPanelProps) {
   // 技エフェクトの時間・大きさ・技ごとの定義（マスタデータのスプレッドシート由来）。取れなければエフェクトは出さない
@@ -747,6 +750,7 @@ export default function QuestBattleStatusPanel({
       ) : null}
 
       <Button
+        id={submitButtonId}
         variant="contained"
         onClick={() => void onSubmitCommand()}
         disabled={isCommandSubmitting || !canSubmitCurrentTurn}

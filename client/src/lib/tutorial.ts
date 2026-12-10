@@ -19,6 +19,10 @@ export type TutorialStep =
   | 'training-quest-guide'
   | 'home-quest'
   | 'quest-info'
+  | 'quest-solo'
+  | 'quest-start'
+  | 'quest-battle'
+  | 'quest-result'
   | 'quest-to-home'
   | 'home-move-setting'
   | 'move-setting-info'
@@ -52,6 +56,10 @@ const TUTORIAL_STEPS: readonly TutorialStep[] = [
   'training-quest-guide',
   'home-quest',
   'quest-info',
+  'quest-solo',
+  'quest-start',
+  'quest-battle',
+  'quest-result',
   'quest-to-home',
   'home-move-setting',
   'move-setting-info',

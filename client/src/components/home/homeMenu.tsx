@@ -74,12 +74,16 @@ export function buildHomeMenu({
   canUseDebug,
   signOut,
 }: BuildHomeMenuParams): { primary: HomeMenuItem[]; groups: HomeMenuGroup[] } {
-  // 指定したステップのときだけ、クリックで次のステップへ進める
-  const advanceOn = (step: TutorialStep, next: TutorialStep) => () => {
-    if (userId && tutorialStep === step) {
+  // 指定したステップのときだけ、クリックで次のステップへ進める。
+  // PC のホーム以外の画面では、ホームを通らずにヘッダーから次の画面へ移るため、その画面の段階からも進める
+  const advanceOn = (steps: TutorialStep | readonly TutorialStep[], next: TutorialStep) => () => {
+    const fromSteps: readonly TutorialStep[] = typeof steps === 'string' ? [steps] : steps
+    if (userId && tutorialStep && fromSteps.includes(tutorialStep)) {
       setTutorialStep(userId, next)
     }
   }
+  const questGuideSteps: readonly TutorialStep[] = ['home-quest', 'training-quest-guide']
+  const moveSettingGuideSteps: readonly TutorialStep[] = ['home-move-setting', 'quest-to-home']
 
   const primary: HomeMenuItem[] = [
     {
@@ -87,8 +91,8 @@ export function buildHomeMenu({
       label: locale.quest,
       icon: <QuestIcon />,
       to: '/quest',
-      id: tutorialStep === 'home-quest' ? 'tutorial-quest-btn' : undefined,
-      onClick: advanceOn('home-quest', 'quest-info'),
+      id: tutorialStep && questGuideSteps.includes(tutorialStep) ? 'tutorial-quest-btn' : undefined,
+      onClick: advanceOn(questGuideSteps, 'quest-info'),
     },
     {
       key: 'training',
@@ -152,8 +156,8 @@ export function buildHomeMenu({
           label: locale.moveSetting,
           icon: <MoveSettingIcon />,
           to: '/move-setting',
-          id: tutorialStep === 'home-move-setting' ? 'tutorial-move-setting-btn' : undefined,
-          onClick: advanceOn('home-move-setting', 'move-setting-info'),
+          id: tutorialStep && moveSettingGuideSteps.includes(tutorialStep) ? 'tutorial-move-setting-btn' : undefined,
+          onClick: advanceOn(moveSettingGuideSteps, 'move-setting-info'),
         },
         {
           key: 'jobChange',
@@ -195,7 +199,12 @@ export function getTutorialOpenGroup(
   showRebirthTutorial: boolean,
   showSurveyGuide: boolean,
 ): HomeMenuGroupKey | null {
-  if (tutorialStep === 'home-job-change' || tutorialStep === 'home-move-setting' || showRebirthTutorial) {
+  if (
+    tutorialStep === 'home-job-change' ||
+    tutorialStep === 'home-move-setting' ||
+    tutorialStep === 'quest-to-home' ||
+    showRebirthTutorial
+  ) {
     return 'enhance'
   }
 

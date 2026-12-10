@@ -11,7 +11,7 @@ import {
 } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import useSWR from 'swr'
+import useSWR, { useSWRConfig } from 'swr'
 import { createPlayer, getPlayer, updatePlayerJob } from '@/api/player'
 import SpotlightTutorial from '@/components/common/SpotlightTutorial'
 import HomeHeaderMenu from '@/components/home/HomeHeaderMenu'
@@ -24,6 +24,7 @@ import { useAuth } from '@/contexts/useAuth'
 import { useNotify } from '@/contexts/useNotify'
 import { useDebugStatus } from '@/hooks/useDebugStatus'
 import { INITIAL_PLAYER_NAME } from '@/lib/player'
+import { revalidatePlayerCaches } from '@/lib/playerCache'
 import { getTutorialStep, setTutorialStep } from '@/lib/tutorial'
 import locale from '../../locale/player-job/JobChange.json'
 import { font, palette, withAlpha } from '@/theme/tokens'
@@ -39,9 +40,10 @@ export default function JobChange() {
   const [openMenuGroup, setOpenMenuGroup] = useState<HomeMenuGroupKey | null>(null)
   const [tutorialStep, setTutorialStepState] = useState(() => (userId ? getTutorialStep(userId) : null))
   const notify = useNotify()
+  const { mutate: mutateCache } = useSWRConfig()
   const [isSubmittingJobValue, setIsSubmittingJobValue] = useState<number | null>(null)
   const [tabIndex, setTabIndex] = useState(0)
-  // 「OK」で閉じた転職の案内。転職ボタンを押しやすいように出さない
+  // 「OK」で閉じた転職の案内。閉じたあとも転職先の欄と転職ボタンは枠と矢印で示し続ける
   const [isSelectGuideClosed, setIsSelectGuideClosed] = useState(false)
 
   useEffect(() => {
@@ -100,6 +102,14 @@ export default function JobChange() {
     }
   }, [tutorialStep, hasChangedFromApprentice, userId])
 
+  // ホームなど、ほかの画面のプレイヤー情報も取り直す（職業・Gold が変わるため）
+  async function refreshPlayerCaches(): Promise<void> {
+    await mutatePlayer()
+    if (userId) {
+      await revalidatePlayerCaches(mutateCache, userId)
+    }
+  }
+
   async function handleChangeJob(nextJobValue: number): Promise<void> {
     if (!session?.access_token) {
       notify.error(locale.sessionMissing)
@@ -110,7 +120,7 @@ export default function JobChange() {
 
     try {
       await updatePlayerJob({ job: nextJobValue }, session.access_token)
-      await mutatePlayer()
+      await refreshPlayerCaches()
     } catch (error) {
       notify.error(error instanceof Error ? error.message : locale.changeFailed)
     } finally {
@@ -120,9 +130,6 @@ export default function JobChange() {
 
   function selectTab(index: number): void {
     setTabIndex(index)
-    if (index === 1 && tutorialStep === 'job-change-roadmap') {
-      advanceTutorial('training-to-lv7')
-    }
   }
 
   if (isLoading) {
@@ -136,14 +143,16 @@ export default function JobChange() {
     )
   }
 
-  const tutorialHomeButtonId = tutorialStep === 'training-to-lv7' ? 'tutorial-home-btn' : undefined
+  // 転職を終えて訓練場へ戻る段階。スマホはホームへ戻るボタンを、PC はヘッダーの「訓練場」を指す
+  const tutorialHomeButtonId = !isDesktop && tutorialStep === 'training-to-lv7' ? 'tutorial-home-btn' : undefined
+  const toTrainingTutorialTargetId = isDesktop ? 'tutorial-training-btn' : 'tutorial-home-btn'
   const roadmapTabId = tutorialStep === 'job-change-roadmap' ? 'tutorial-roadmap-tab' : undefined
   const tabLabels = [locale.title, locale.roadmapTab]
 
   // PC のヘッダーメニュー。先頭に「ホーム」を足し、今いる転職を含む「育成」を帯の色で示す
   const homeMenu = buildHomeMenu({
     userId,
-    tutorialStep: null,
+    tutorialStep: isDesktop ? tutorialStep : null,
     showRebirthTutorial: false,
     showSurveyGuide: false,
     onSurveyClick: () => {},
@@ -299,18 +308,20 @@ export default function JobChange() {
             isWide={isWide}
             attachToTabs={!isDesktop}
             changeButtonId={tutorialStep === 'job-change-select' ? 'tutorial-job-change-submit' : undefined}
+            selectAreaId={tutorialStep === 'job-change-select' ? 'tutorial-job-change-select-area' : undefined}
           />
         ) : (
           <JobRoadmapTab
             player={player}
-            onPlayerChanged={() => mutatePlayer()}
+            onPlayerChanged={refreshPlayerCaches}
+            id={tutorialStep === 'job-change-roadmap' ? 'tutorial-roadmap-area' : undefined}
             isWide={isWide}
             attachToTabs={!isDesktop}
           />
         )}
       </Box>
       {tutorialStep === 'training-to-lv7' && (
-        <SpotlightTutorial targetId="tutorial-home-btn" messageKey="jobChangeToTraining" />
+        <SpotlightTutorial targetId={toTrainingTutorialTargetId} messageKey="jobChangeToTraining" />
       )}
       {tutorialStep === 'job-change-info' && (
         <SpotlightTutorial
@@ -319,19 +330,26 @@ export default function JobChange() {
           onDismiss={() => advanceTutorial('job-change-select')}
         />
       )}
-      {tutorialStep === 'job-change-select' && !isSelectGuideClosed && (
+      {tutorialStep === 'job-change-select' && (
         <SpotlightTutorial
-          targetId="tutorial-job-change-submit"
+          targetId="tutorial-job-change-select-area"
+          pointerTargetId="tutorial-job-change-submit"
           messageKey="jobChangeSelect"
           dimBackground={false}
+          showWindow={!isSelectGuideClosed}
           showDismiss
           onDismiss={() => setIsSelectGuideClosed(true)}
         />
       )}
-      {tutorialStep === 'job-change-roadmap' && (
+      {/* タブを押すまではタブを指し、開いたあとは一覧を見てから「次へ」で進める */}
+      {tutorialStep === 'job-change-roadmap' && tabIndex === 0 && (
+        <SpotlightTutorial targetId="tutorial-roadmap-tab" messageKey="jobChangeRoadmap" />
+      )}
+      {tutorialStep === 'job-change-roadmap' && tabIndex === 1 && (
         <SpotlightTutorial
-          targetId="tutorial-roadmap-tab"
+          targetId="tutorial-roadmap-area"
           messageKey="jobChangeRoadmap"
+          dimBackground={false}
           showDismiss
           onDismiss={() => advanceTutorial('training-to-lv7')}
         />

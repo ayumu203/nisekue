@@ -19,7 +19,12 @@ import TrainingMovePlanForm, { MOBILE_BATTLE_BAR_HEIGHT } from '@/components/tra
 import TrainingOpponentSelect from '@/components/training/TrainingOpponentSelect'
 import HomeHeaderMenu from '@/components/home/HomeHeaderMenu'
 import { HomeFilledIcon, HomeIcon } from '@/components/home/HomeIcons'
-import { buildHomeMenu, type HomeMenuGroupKey, type HomeMenuItem } from '@/components/home/homeMenu'
+import {
+  buildHomeMenu,
+  getTutorialOpenGroup,
+  type HomeMenuGroupKey,
+  type HomeMenuItem,
+} from '@/components/home/homeMenu'
 import { useDebugStatus } from '@/hooks/useDebugStatus'
 import { normalizeCharacterPath } from '@/lib/assets'
 import { useAuth } from '@/contexts/useAuth'
@@ -538,12 +543,19 @@ export default function Training() {
     )
   }
 
-  const tutorialHomeButtonId = tutorialStep === 'home-job-change' ? 'tutorial-home-btn' : undefined
+  // 訓練を終えて次の画面へ移る段階。スマホはヘッダーがないのでホームへ戻るボタンを、PC はヘッダーの行き先を指す
+  const isLeavingTutorialStep = tutorialStep === 'home-job-change' || tutorialStep === 'training-quest-guide'
+  const tutorialHomeButtonId = !isDesktop && isLeavingTutorialStep ? 'tutorial-home-btn' : undefined
+  const leavingTutorialTargetId = isDesktop
+    ? tutorialStep === 'home-job-change'
+      ? 'tutorial-job-change-btn'
+      : 'tutorial-quest-btn'
+    : 'tutorial-home-btn'
 
   // PC のヘッダーメニュー。ホームと同じ項目の先頭に「ホーム」を足し、今いる訓練場を帯の色で示す
   const homeMenu = buildHomeMenu({
     userId,
-    tutorialStep: null,
+    tutorialStep: isDesktop ? tutorialStep : null,
     showRebirthTutorial: false,
     showSurveyGuide: false,
     onSurveyClick: () => {},
@@ -679,6 +691,12 @@ export default function Training() {
                 id={tutorialHomeButtonId}
                 component={Link}
                 to="/"
+                onClick={() => {
+                  // ホームで「クエスト」を案内する段階へ進める
+                  if (tutorialStep === 'training-quest-guide') {
+                    advanceTutorial('home-quest')
+                  }
+                }}
                 aria-label={locale.backToHome}
                 sx={{ color: palette.white, width: 44, height: 44 }}
               >
@@ -758,7 +776,7 @@ export default function Training() {
           primary={[homeMenuItem, ...homeMenu.primary]}
           groups={homeMenu.groups}
           openGroup={openMenuGroup}
-          lockedGroup={null}
+          lockedGroup={getTutorialOpenGroup(tutorialStep, false, false)}
           onToggleGroup={(key) => setOpenMenuGroup((current) => (current === key ? null : key))}
           onCloseGroup={() => setOpenMenuGroup(null)}
           currentKey="training"
@@ -798,7 +816,7 @@ export default function Training() {
         {content}
       </Box>
       {tutorialStep === 'home-job-change' && (
-        <SpotlightTutorial targetId="tutorial-home-btn" messageKey="trainingToJobChange" />
+        <SpotlightTutorial targetId={leavingTutorialTargetId} messageKey="trainingToJobChange" />
       )}
       {tutorialStep === 'training-fight' && (
         <SpotlightTutorial targetId="tutorial-fight-card" messageKey="trainingFight" />
@@ -831,11 +849,7 @@ export default function Training() {
         />
       )}
       {tutorialStep === 'training-quest-guide' && (
-        <SpotlightTutorial
-          messageKey="trainingQuestGuide"
-          showDismiss
-          onDismiss={() => advanceTutorial('home-quest')}
-        />
+        <SpotlightTutorial targetId={leavingTutorialTargetId} messageKey="trainingQuestGuide" />
       )}
     </Box>
   )

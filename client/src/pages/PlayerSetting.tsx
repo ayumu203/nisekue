@@ -1,12 +1,14 @@
 import { Alert, Box, Button, CircularProgress, Container, Paper, Stack, TextField, Typography } from '@mui/material'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import useSWR from 'swr'
+import useSWR, { useSWRConfig } from 'swr'
 import { createPlayer, getPlayer, updatePlayer, updatePlayerImage } from '@/api/player'
 import GoogleColorIcon from '@/components/common/GoogleColorIcon'
 import HomeNavIconButton from '@/components/common/HomeNavIconButton'
 import SpotlightTutorial from '@/components/common/SpotlightTutorial'
+import { revalidatePlayerCaches } from '@/lib/playerCache'
+import { clearPlayerSettingDraft, loadPlayerSettingDraft, savePlayerSettingDraft } from '@/lib/playerSettingDraft'
 import { getTutorialStep, setTutorialStep } from '@/lib/tutorial'
 import {
   googleButtonSx,
@@ -35,6 +37,7 @@ export default function PlayerSetting() {
   const [userName, setUserName] = useState('')
   const [imageNoInput, setImageNoInput] = useState('')
   const notify = useNotify()
+  const { mutate: mutateCache } = useSWRConfig()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [accountEmailInput, setAccountEmailInput] = useState(session?.user.email ?? '')
   const [accountPasswordInput, setAccountPasswordInput] = useState('')
@@ -91,14 +94,30 @@ export default function PlayerSetting() {
     setTutorialStepState(next)
   }
 
-  useEffect(() => {
-    setUserName(player?.userName ?? '')
-  }, [player?.userName])
+  // 画像一覧から戻ってきたときの入力中の値。最初に読み込んだプレイヤー情報より優先して一度だけ使う
+  const [draft] = useState(loadPlayerSettingDraft)
+  // 入力欄へ反映したプレイヤー情報。同じ情報で何度も反映して、入力中の値を消さないようにする
+  const appliedPlayerRef = useRef<typeof player>(undefined)
 
   useEffect(() => {
-    const imageNo = resolvePlayerImageNo(player?.imagePath)
-    setImageNoInput(imageNo ? String(imageNo) : '')
-  }, [player?.imagePath])
+    if (!player || appliedPlayerRef.current === player) {
+      return
+    }
+
+    const isFirstApply = appliedPlayerRef.current === undefined
+    appliedPlayerRef.current = player
+    const imageNo = resolvePlayerImageNo(player.imagePath)
+    const playerImageNo = imageNo ? String(imageNo) : ''
+    if (isFirstApply && draft) {
+      clearPlayerSettingDraft()
+      setUserName(draft.userName ?? player.userName ?? '')
+      setImageNoInput(draft.imageNo ?? playerImageNo)
+      return
+    }
+
+    setUserName(player.userName ?? '')
+    setImageNoInput(playerImageNo)
+  }, [player, draft])
 
   useEffect(() => {
     setAccountEmail(session?.user.email ?? null)
@@ -176,6 +195,8 @@ export default function PlayerSetting() {
 
       if (anySuccess) {
         await mutatePlayer()
+        // ホームなど、ほかの画面に残っている古い名前・画像も取り直す
+        await revalidatePlayerCaches(mutateCache, session.user.id)
       }
 
       if (errors.length === 0) {
@@ -441,6 +462,10 @@ export default function PlayerSetting() {
                           to="/player-images"
                           variant="contained"
                           sx={mutedGreenButtonSx}
+                          onClick={() => {
+                            // 画像一覧から戻ったときに、保存前の名前と画像番号が消えないように残す
+                            savePlayerSettingDraft({ userName, imageNo: imageNoInput })
+                          }}
                         >
                           {locale.openImageList}
                         </Button>
