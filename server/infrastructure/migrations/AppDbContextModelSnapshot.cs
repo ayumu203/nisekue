@@ -633,10 +633,6 @@ namespace server.infrastructure.migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<DateTimeOffset>("ExpiresAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("expires_at");
-
                     b.Property<string>("FlavorText")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -678,8 +674,6 @@ namespace server.infrastructure.migrations
                         .HasColumnName("unit_price");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("ExpiresAt");
 
                     b.HasIndex("SellerId");
 

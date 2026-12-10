@@ -239,7 +239,6 @@ builder.Services.AddSingleton(_ => new PlayerPresenceTracker(TimeProvider.System
 builder.Services.AddScoped<PlayerRebirthService>();
 builder.Services.AddScoped<PlayerDataResetService>();
 builder.Services.AddScoped<MarketPurchaseService>();
-builder.Services.AddScoped<MarketListingCleanupService>();
 builder.Services.AddScoped<DevelopmentDataCleanupService>();
 builder.Services.AddScoped<QuestDataCleanupService>();
 builder.Services.AddScoped<RankingAggregationService>();

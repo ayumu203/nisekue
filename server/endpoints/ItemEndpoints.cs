@@ -50,7 +50,7 @@ internal static class ItemEndpoints
             var items = await itemRepository.GetAllAsync();
             var itemById = items.ToDictionary(x => x.Id);
             var treasureMapItemIds = await ResolveTreasureMapItemIdsAsync(treasureMapRepository);
-            var activeListings = await marketListingRepository.GetBySellerAsync(player.Id, DateTimeOffset.UtcNow);
+            var activeListings = await marketListingRepository.GetBySellerAsync(player.Id);
             var listedEquipmentIds = activeListings
                 .Where(x => x.PlayerEquipmentId is not null)
                 .Select(x => x.PlayerEquipmentId!.Value)
@@ -423,7 +423,7 @@ internal static class ItemEndpoints
                 }
 
                 var hasActiveListing = await dbContext.MarketListings
-                    .Where(x => x.PlayerEquipmentId == equipmentEntity.Id && x.ExpiresAt > DateTimeOffset.UtcNow && x.RemainingQuantity > 0)
+                    .Where(x => x.PlayerEquipmentId == equipmentEntity.Id && x.RemainingQuantity > 0)
                     .AnyAsync();
                 if (hasActiveListing)
                 {
@@ -448,8 +448,7 @@ internal static class ItemEndpoints
                     Quantity = 1,
                     RemainingQuantity = 1,
                     UnitPrice = request.UnitPrice,
-                    ListedAt = listedAt,
-                    ExpiresAt = listedAt.AddDays(15)
+                    ListedAt = listedAt
                 });
                 await dbContext.SaveChangesAsync();
                 await tx.CommitAsync();
@@ -499,8 +498,7 @@ internal static class ItemEndpoints
                 request.Quantity,
                 request.Quantity,
                 request.UnitPrice,
-                DateTimeOffset.UtcNow,
-                DateTimeOffset.UtcNow.AddDays(15));
+                DateTimeOffset.UtcNow);
             await marketListingRepository.SaveAsync(itemListing);
             await missionEventRecorder.RecordStepAsync(playerId.Value, MissionStepFlags.MarketListed);
             return Results.Ok(new { message = "アイテムを出品しました。", listingId = itemListing.Id.Value });
@@ -520,7 +518,7 @@ internal static class ItemEndpoints
                 return Results.Unauthorized();
             }
 
-            var filtered = await marketListingRepository.GetActiveAsync(DateTimeOffset.UtcNow, playerId.Value);
+            var filtered = await marketListingRepository.GetActiveAsync(playerId.Value);
             var players = await playerRepository.GetAllAsync();
             var playerMap = players.ToDictionary(x => x.Id);
             var playerEquipmentSnapshotMap = await LoadListedPlayerEquipmentSnapshotMapAsync(filtered, dbContextFactory);
@@ -540,7 +538,6 @@ internal static class ItemEndpoints
                     sellerImagePath = seller?.ImagePath,
                     quantity = listing.RemainingQuantity,
                     unitPrice = listing.UnitPrice,
-                    expiresAt = listing.ExpiresAt,
                     listingCategory = listingCategoryMap.GetValueOrDefault(listing.Id.Value, "Item"),
                     equipmentDetail = equipmentDetailMap.GetValueOrDefault(listing.Id.Value)
                 };
@@ -560,7 +557,7 @@ internal static class ItemEndpoints
                 return Results.Unauthorized();
             }
 
-            var listings = await marketListingRepository.GetBySellerAsync(playerId.Value, DateTimeOffset.UtcNow);
+            var listings = await marketListingRepository.GetBySellerAsync(playerId.Value);
             var playerEquipmentSnapshotMap = await LoadListedPlayerEquipmentSnapshotMapAsync(listings, dbContextFactory);
             var listingCategoryMap = await BuildListingCategoryMapAsync(listings, treasureMapRepository, playerEquipmentSnapshotMap);
             var equipmentDetailMap = await BuildEquipmentMarketDetailMapAsync(listings, equipmentRepository, playerEquipmentSnapshotMap);
@@ -571,7 +568,6 @@ internal static class ItemEndpoints
                 flavorText = x.FlavorText,
                 quantity = x.RemainingQuantity,
                 unitPrice = x.UnitPrice,
-                expiresAt = x.ExpiresAt,
                 listingCategory = listingCategoryMap.GetValueOrDefault(x.Id.Value, "Item"),
                 equipmentDetail = equipmentDetailMap.GetValueOrDefault(x.Id.Value)
             }));

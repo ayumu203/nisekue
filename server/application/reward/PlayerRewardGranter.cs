@@ -37,7 +37,7 @@ public sealed class PlayerRewardGranter(IItemRepository itemRepository, IEquipme
         var stacks = await dbContext.PlayerItemStacks
             .Where(x => x.PlayerId == player.Id)
             .ToListAsync();
-        var usedSlots = await CalculateUsedSlotsAsync(dbContext, player.Id, stacks.Count, now);
+        var usedSlots = await CalculateUsedSlotsAsync(dbContext, player.Id, stacks.Count);
 
         var newStackItemIds = rewards
             .Where(x => x.Type == GrantedRewardType.Item)
@@ -119,11 +119,11 @@ public sealed class PlayerRewardGranter(IItemRepository itemRepository, IEquipme
     }
 
     /// <summary>所持枠の使用数（装備中・出品中の装備を除いた装備の数 ＋ アイテムの種類数）。</summary>
-    public static async Task<int> CalculateUsedSlotsAsync(AppDbContext dbContext, Guid playerId, int stackCount, DateTimeOffset now)
+    public static async Task<int> CalculateUsedSlotsAsync(AppDbContext dbContext, Guid playerId, int stackCount)
     {
         var listedEquipmentIds = await dbContext.MarketListings
             .AsNoTracking()
-            .Where(x => x.SellerId == playerId && x.ExpiresAt > now && x.RemainingQuantity > 0 && x.PlayerEquipmentId != null)
+            .Where(x => x.SellerId == playerId && x.RemainingQuantity > 0 && x.PlayerEquipmentId != null)
             .Select(x => x.PlayerEquipmentId!.Value)
             .ToListAsync();
         var inventoryEquipmentIds = await dbContext.PlayerEquipments
