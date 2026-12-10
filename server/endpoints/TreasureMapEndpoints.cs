@@ -277,7 +277,7 @@ internal static class TreasureMapEndpoints
         var newSlots = newStackItemCount + newEquipmentCount;
         if (newSlots > 0)
         {
-            var usedSlots = await PlayerRewardGranter.CalculateUsedSlotsAsync(lockDbContext, player.Id, stacks.Count, now);
+            var usedSlots = await PlayerRewardGranter.CalculateUsedSlotsAsync(lockDbContext, player.Id, stacks.Count);
             if (usedSlots + newSlots > PlayerRewardGranter.ItemCapacity)
             {
                 return Results.UnprocessableEntity(new { message = PlayerRewardGranter.CapacityShortageMessage });

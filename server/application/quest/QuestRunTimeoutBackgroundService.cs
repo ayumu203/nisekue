@@ -1,40 +1,39 @@
 using Microsoft.AspNetCore.SignalR;
+using server.application.scheduling;
+using server.domain.quest;
+using server.shared.scheduling;
 
 namespace server.application.quest;
 
 public class QuestRunTimeoutBackgroundService(
     IServiceScopeFactory serviceScopeFactory,
-    ILogger<QuestRunTimeoutBackgroundService> logger) : BackgroundService
+    QuestRunDeadlineSignal deadlineSignal,
+    ILogger<QuestRunTimeoutBackgroundService> logger) : RunDeadlineBackgroundService(deadlineSignal, logger)
 {
-    private static readonly TimeSpan Interval = TimeSpan.FromSeconds(2);
+    // 以前のポーリング間隔と同じ。処理しても残ったランは、この間隔で処理し直す。
+    protected override TimeSpan MinProcessInterval => TimeSpan.FromSeconds(2);
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override string RunKind => "quest";
+
+    protected override async Task<DateTimeOffset?> GetNextDeadlineAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(Interval);
-        while (!stoppingToken.IsCancellationRequested && await timer.WaitForNextTickAsync(stoppingToken))
-        {
-            try
-            {
-                await using var scope = serviceScopeFactory.CreateAsyncScope();
-                var questRunService = scope.ServiceProvider.GetRequiredService<QuestRunService>();
-                var mapper = scope.ServiceProvider.GetRequiredService<QuestResponseMapper>();
-                var hubContext = scope.ServiceProvider.GetRequiredService<IHubContext<QuestRunHub>>();
+        await using var scope = serviceScopeFactory.CreateAsyncScope();
+        var questRunRepository = scope.ServiceProvider.GetRequiredService<IQuestRunRepository>();
+        return await questRunRepository.GetNextActionDeadlineAsync();
+    }
 
-                var updatedRuns = await questRunService.ProcessExpiredRunsAsync(DateTimeOffset.UtcNow);
-                foreach (var run in updatedRuns)
-                {
-                    var payload = await mapper.MapQuestRunDetailAsync(run);
-                    await hubContext.Clients.Group(run.Id.Value.ToString()).SendAsync("QuestRunUpdated", payload, stoppingToken);
-                }
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                return;
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Failed to process expired quest runs.");
-            }
+    protected override async Task ProcessExpiredRunsAsync(DateTimeOffset now, CancellationToken stoppingToken)
+    {
+        await using var scope = serviceScopeFactory.CreateAsyncScope();
+        var questRunService = scope.ServiceProvider.GetRequiredService<QuestRunService>();
+        var mapper = scope.ServiceProvider.GetRequiredService<QuestResponseMapper>();
+        var hubContext = scope.ServiceProvider.GetRequiredService<IHubContext<QuestRunHub>>();
+
+        var updatedRuns = await questRunService.ProcessExpiredRunsAsync(now);
+        foreach (var run in updatedRuns)
+        {
+            var payload = await mapper.MapQuestRunDetailAsync(run);
+            await hubContext.Clients.Group(run.Id.Value.ToString()).SendAsync("QuestRunUpdated", payload, stoppingToken);
         }
     }
 }

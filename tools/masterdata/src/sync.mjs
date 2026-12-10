@@ -12,7 +12,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, readdir, writeFile } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parseIndex, tableToCsv } from './csv.mjs'
+import { MULTILINE_TEXT_CSV_PATHS, parseIndex, tableToCsv } from './csv.mjs'
 import { createSheetsClient, getIndexValues, getTabValues } from './sheets.mjs'
 
 const RESOURCES_PREFIX = 'server/resources/'
@@ -75,7 +75,10 @@ async function main() {
   )
 
   // 全タブを変換してから書き込む（途中でエラーになったら何も書き換えない）
-  const outputs = index.map((entry, i) => ({ ...entry, csv: tableToCsv(tables[i], entry.tab) }))
+  const outputs = index.map((entry, i) => ({
+    ...entry,
+    csv: tableToCsv(tables[i], entry.tab, { multilineText: MULTILINE_TEXT_CSV_PATHS.has(entry.path) }),
+  }))
 
   for (const { path, csv } of outputs) {
     const target = join(args.out, path)

@@ -689,6 +689,9 @@ public class QuestRoomServiceTests
         public Task<IReadOnlyList<QuestRun>> ListExpiredAsync(DateTimeOffset now)
             => Task.FromResult<IReadOnlyList<QuestRun>>([]);
 
+        public Task<DateTimeOffset?> GetNextActionDeadlineAsync()
+            => Task.FromResult<DateTimeOffset?>(null);
+
         public Task SaveAsync(QuestRun run)
         {
             runs[run.Id.Value] = run;
