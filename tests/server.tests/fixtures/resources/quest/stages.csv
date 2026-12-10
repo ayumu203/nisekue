@@ -7,7 +7,6 @@ id,stage_code,name,battlefield_image_path,recommended_level,minimum_entry_level,
 6,rush-rush,ラッシュラッシュ,image/quest/rush-rush-battlefield.png,75,62,4,6,true,,Static
 7,last-sanctuary,さいはての祭壇,image/quest/last-sanctuary-battlefield.png,90,75,4,6,true,,Static
 8,void-armory,はがねの墓場,image/quest/void-armory-battlefield.png,100,88,4,6,true,,Static
-9,tenkai-gakudan,天界の楽団,image/quest/tenkai-gakudan-battlefield.png,60,45,4,6,true,1,Static
 10,ougon-no-sato,黄金の里,image/quest/ougon-no-sato-battlefield.png,120,90,4,6,true,2,Static
 11,trial-forest,試練の森,image/quest/trial-forest-battlefield.png,150,95,4,6,true,,Static
 12,boss-rush,きおくのとびら,image/quest/boss-rush-battlefield.png,200,100,4,6,true,,Static

@@ -721,7 +721,7 @@ public class QuestRunService(
             {
                 var playerEquipments = (await playerEquipmentRepository.GetByPlayerAsync(playerId)).ToList();
                 var playerItemStacks = (await playerItemStackRepository.GetByPlayerAsync(playerId)).ToList();
-                var listings = await marketListingRepository.GetBySellerAsync(playerId, DateTimeOffset.UtcNow);
+                var listings = await marketListingRepository.GetBySellerAsync(playerId);
                 var listedEquipmentIds = listings
                     .Where(x => x.PlayerEquipmentId is not null)
                     .Select(x => x.PlayerEquipmentId!.Value)

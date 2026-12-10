@@ -26,7 +26,6 @@ import { useDebugStatus } from '@/hooks/useDebugStatus'
 import { INITIAL_PLAYER_NAME } from '@/lib/player'
 import { getTutorialStep, setTutorialStep } from '@/lib/tutorial'
 import type { PlayerMoveSlot } from '@/schema/player'
-import tutorialLocale from '../../locale/tutorial/Tutorial.json'
 import locale from '../../locale/player-setting/PlayerSetting.json'
 import { palette, withAlpha } from '@/theme/tokens'
 
@@ -335,22 +334,18 @@ export default function MoveSetting() {
 
       {tutorialStep === 'move-setting-info' && (
         <SpotlightTutorial
-          guide="mage"
           targetId="tutorial-move-item-box"
-          message={tutorialLocale.steps.moveSettingInfo.message}
+          messageKey="moveSettingInfo"
           showDismiss
-          dismissLabel={tutorialLocale.steps.moveSettingInfo.dismissLabel}
           onDismiss={() => advanceTutorial('home-treasure-map')}
         />
       )}
       {tutorialStep === 'home-treasure-map' && !isToHomeGuideClosed && (
         <SpotlightTutorial
-          guide="mage"
           targetId="tutorial-home-btn-move"
-          message={tutorialLocale.steps.moveSettingToHome.message}
+          messageKey="moveSettingToHome"
           dimBackground={false}
           showDismiss
-          dismissLabel={tutorialLocale.closeLabel}
           onDismiss={() => setIsToHomeGuideClosed(true)}
         />
       )}

@@ -29,6 +29,7 @@ using server.domain.player;
 using server.domain.quest;
 using server.domain.treasuremap;
 using server.domain.training;
+using server.domain.tutorial;
 using server.endpoints;
 using server.infrastructure;
 using server.infrastructure.announcement;
@@ -47,6 +48,7 @@ using server.infrastructure.quest.room;
 using server.infrastructure.quest.run;
 using server.infrastructure.training;
 using server.infrastructure.treasuremap;
+using server.infrastructure.tutorial;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -187,6 +189,7 @@ builder.Services.AddScoped<AnnouncementService>();
 builder.Services.AddSingleton<ITrainingEnemyRepository, CsvTrainingEnemyRepository>();
 builder.Services.AddSingleton<IMoveRepository, CsvMoveRepository>();
 builder.Services.AddSingleton<IMoveVisualEffectRepository, CsvMoveVisualEffectRepository>();
+builder.Services.AddSingleton<ITutorialMessageRepository, CsvTutorialMessageRepository>();
 builder.Services.AddSingleton<IJobMoveLearningRuleRepository, CsvJobMoveLearningRuleRepository>();
 builder.Services.AddSingleton<IQuestStageRepository, CsvQuestStageRepository>();
 builder.Services.AddSingleton<IQuestEnemyDefinitionRepository, CsvQuestEnemyDefinitionRepository>();
@@ -239,7 +242,6 @@ builder.Services.AddSingleton(_ => new PlayerPresenceTracker(TimeProvider.System
 builder.Services.AddScoped<PlayerRebirthService>();
 builder.Services.AddScoped<PlayerDataResetService>();
 builder.Services.AddScoped<MarketPurchaseService>();
-builder.Services.AddScoped<MarketListingCleanupService>();
 builder.Services.AddScoped<DevelopmentDataCleanupService>();
 builder.Services.AddScoped<QuestDataCleanupService>();
 builder.Services.AddScoped<RankingAggregationService>();
@@ -276,6 +278,7 @@ app.MapTrainingEndpoints();
 app.MapTreasureMapEndpoints();
 app.MapRankingEndpoints();
 app.MapAnnouncementEndpoints();
+app.MapTutorialEndpoints();
 app.MapMaintenanceEndpoints();
 app.MapDebugEndpoints();
 

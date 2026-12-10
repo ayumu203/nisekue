@@ -35,35 +35,6 @@ internal static class MaintenanceEndpoints
             return Results.Ok(new { count });
         }).ExcludeFromDescription();
 
-        app.MapPost("/internal/market/listings/cleanup-expired", async (
-            HttpRequest request,
-            IConfiguration configuration,
-            MarketListingCleanupService marketListingCleanupService) =>
-        {
-            var expectedToken = configuration["Maintenance:MarketCleanupToken"];
-            if (string.IsNullOrWhiteSpace(expectedToken))
-            {
-                return Results.Problem(
-                    detail: "Maintenance:MarketCleanupToken が設定されていません。",
-                    statusCode: StatusCodes.Status503ServiceUnavailable);
-            }
-
-            var providedToken = request.Headers[MaintenanceTokenHeaderName].ToString();
-            if (!SecureEquals(providedToken, expectedToken))
-            {
-                return Results.Unauthorized();
-            }
-
-            var result = await marketListingCleanupService.DeleteExpiredAsync(DateTimeOffset.UtcNow);
-            return Results.Ok(new
-            {
-                message = "期限切れ出品を削除しました。",
-                deletedListings = result.DeletedListings,
-                deletedEquipments = result.DeletedEquipments,
-                deletedItemQuantity = result.DeletedItemQuantity
-            });
-        }).ExcludeFromDescription();
-
         app.MapPost("/internal/development/cleanup-game-data", async (
             HttpRequest request,
             IConfiguration configuration,

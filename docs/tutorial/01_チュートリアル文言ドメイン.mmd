@@ -1,0 +1,35 @@
+classDiagram
+    %% チュートリアルの吹き出しの文言と話すキャラは、マスタデータのスプレッドシート（タブ tutorial_messages）で管理する。
+    %% 書き出し先は server/resources/tutorial/tutorial_messages.csv。
+    %% セル内の改行（Alt+Enter）は書き出し時に \n（\ は \\）へ置き換え、ローダーで元に戻す。
+    %% どの段階で吹き出しを出すか・ボタンを出すかはクライアントのコードで決める。
+    %% GET /tutorial/messages（認証なし）で全件を返し、クライアントは step_key で引く。
+    namespace TutorialDomain {
+        class TutorialMessage {
+            <<Value Object>>
+            +StepKey: string
+            +Guide: string
+            +Message: string
+            +DismissLabel: string?
+        }
+
+        class TutorialMessageCatalog {
+            <<Domain Rule>>
+            +StepKeys$ IReadOnlyList~string~
+            +Guides$ IReadOnlyList~string~
+        }
+
+        class ITutorialMessageRepository {
+            <<Repository Interface>>
+            +GetAllAsync() IReadOnlyList~TutorialMessage~
+        }
+
+        class CsvTutorialMessageRepository {
+            <<Infrastructure>>
+            tutorial_messages.csv
+        }
+    }
+
+    ITutorialMessageRepository ..> TutorialMessage : returns
+    CsvTutorialMessageRepository ..|> ITutorialMessageRepository : implements
+    CsvTutorialMessageRepository ..> TutorialMessageCatalog : validates step_key / guide
