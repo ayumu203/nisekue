@@ -55,29 +55,6 @@ function SectionCard({ heading, children }: { heading: string; children: ReactNo
   )
 }
 
-// お問い合わせのカードの中の白い枠（スペシャルサンクスの URL の枠と同じ）
-function InnerBox({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <Paper
-      variant="outlined"
-      sx={{
-        borderRadius: 2,
-        px: 1.5,
-        py: 1.5,
-        borderColor: palette.brown200,
-        backgroundColor: palette.white,
-      }}
-    >
-      <Stack spacing={0.5}>
-        <Typography variant="caption" color="text.secondary">
-          {label}
-        </Typography>
-        {children}
-      </Stack>
-    </Paper>
-  )
-}
-
 function Paragraphs({ paragraphs }: { paragraphs?: string[] }) {
   return paragraphs?.map((paragraph) => (
     <Typography key={paragraph} variant="body2">
@@ -90,7 +67,7 @@ function Paragraphs({ paragraphs }: { paragraphs?: string[] }) {
 export default function LegalDocumentPage({ currentKey, document }: LegalDocumentPageProps) {
   const { session } = useAuth()
   const isDesktop = useMediaQuery((theme: Theme) => theme.breakpoints.up('sm'), { noSsr: true })
-  // ヘッダーメニューが出ないときは、スペシャルサンクスと同じくホームボタンを出す
+  // ヘッダーメニューが出ないときは、枠の中にホームボタンを出す
   const showHeader = isDesktop && session != null
 
   const contactUrl = siteOperator.contactUrl || REPORT_URL
@@ -98,81 +75,77 @@ export default function LegalDocumentPage({ currentKey, document }: LegalDocumen
 
   return (
     <GamePageFrame currentKey={currentKey} currentColor={frameColor} background={gamePageBackground}>
-      <Stack spacing={{ xs: 1.5, sm: 2.5 }}>
-        {showHeader ? null : (
-          <Stack direction="row" justifyContent="flex-start">
-            <HomeNavIconButton ariaLabel={commonLocale.backToHome} />
-          </Stack>
-        )}
-
-        <Paper
-          variant="outlined"
-          sx={{
-            borderRadius: 3,
-            p: { xs: 2, sm: 2.5 },
-            borderColor: palette.brown200,
-            backgroundColor: frameColor,
-          }}
-        >
-          <Stack spacing={2}>
-            <Stack spacing={1.5}>
-              <Typography variant="overline" sx={{ letterSpacing: '0.18em', color: withAlpha(palette.cream, 0.75) }}>
-                {document.overline}
-              </Typography>
-              <Typography component="h1" variant="h4" fontWeight={900} color={palette.cream} lineHeight={1.1}>
-                {document.title}
-              </Typography>
-              <Typography color={withAlpha(palette.cream, 0.9)}>{document.intro}</Typography>
-              <Typography variant="body2" color={withAlpha(palette.cream, 0.75)}>
-                {commonLocale.updatedAtLabel}：{legalDocumentsUpdatedAt}
-              </Typography>
+      <Paper
+        variant="outlined"
+        sx={{
+          borderRadius: 3,
+          p: { xs: 2, sm: 2.5 },
+          borderColor: palette.brown200,
+          backgroundColor: frameColor,
+        }}
+      >
+        <Stack spacing={2}>
+          {showHeader ? null : (
+            <Stack direction="row" justifyContent="flex-start">
+              <HomeNavIconButton ariaLabel={commonLocale.backToHome} />
             </Stack>
-
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' },
-                gap: 1.5,
-              }}
-            >
-              {document.sections.map((section) => (
-                <SectionCard key={section.heading} heading={section.heading}>
-                  <Paragraphs paragraphs={section.body} />
-                  {section.items ? (
-                    <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
-                      {section.items.map((item) => (
-                        <Typography key={item} component="li" variant="body2" sx={{ '& + &': { mt: 0.5 } }}>
-                          {item}
-                        </Typography>
-                      ))}
-                    </Box>
-                  ) : null}
-                  <Paragraphs paragraphs={section.note} />
-                </SectionCard>
-              ))}
-
-              <SectionCard heading={commonLocale.contactHeading}>
-                {siteOperator.name ? (
-                  <InnerBox label={commonLocale.operatorLabel}>
-                    <Typography>{siteOperator.name}</Typography>
-                  </InnerBox>
-                ) : null}
-                <InnerBox label={commonLocale.contactLabel}>
-                  <MuiLink
-                    href={contactUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    underline="always"
-                    sx={{ overflowWrap: 'anywhere' }}
-                  >
-                    {contactText}
-                  </MuiLink>
-                </InnerBox>
-              </SectionCard>
-            </Box>
+          )}
+          <Stack spacing={1.5}>
+            <Typography variant="overline" sx={{ letterSpacing: '0.18em', color: withAlpha(palette.cream, 0.75) }}>
+              {document.overline}
+            </Typography>
+            <Typography component="h1" variant="h4" fontWeight={900} color={palette.cream} lineHeight={1.1}>
+              {document.title}
+            </Typography>
+            <Typography color={withAlpha(palette.cream, 0.9)}>{document.intro}</Typography>
+            <Typography variant="body2" color={withAlpha(palette.cream, 0.75)}>
+              {commonLocale.updatedAtLabel}：{legalDocumentsUpdatedAt}
+            </Typography>
           </Stack>
-        </Paper>
-      </Stack>
+
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' },
+              gap: 1.5,
+            }}
+          >
+            {document.sections.map((section) => (
+              <SectionCard key={section.heading} heading={section.heading}>
+                <Paragraphs paragraphs={section.body} />
+                {section.items ? (
+                  <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+                    {section.items.map((item) => (
+                      <Typography key={item} component="li" variant="body2" sx={{ '& + &': { mt: 0.5 } }}>
+                        {item}
+                      </Typography>
+                    ))}
+                  </Box>
+                ) : null}
+                <Paragraphs paragraphs={section.note} />
+              </SectionCard>
+            ))}
+
+            <SectionCard heading={commonLocale.contactHeading}>
+              {siteOperator.name ? (
+                <Typography variant="body2">
+                  {commonLocale.operatorLabel}：{siteOperator.name}
+                </Typography>
+              ) : null}
+              <MuiLink
+                href={contactUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                underline="always"
+                variant="body2"
+                sx={{ overflowWrap: 'anywhere' }}
+              >
+                {contactText}
+              </MuiLink>
+            </SectionCard>
+          </Box>
+        </Stack>
+      </Paper>
     </GamePageFrame>
   )
 }
