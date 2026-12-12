@@ -7,6 +7,7 @@ import {
   MoveSettingIcon,
   OthersGroupIcon,
   PetsIcon,
+  PrivacyIcon,
   QuestIcon,
   RankingIcon,
   RebirthIcon,
@@ -14,6 +15,7 @@ import {
   SocialGroupIcon,
   SpecialThanksIcon,
   SurveyIcon,
+  TermsIcon,
   ThreadsIcon,
   TrainingGroupIcon,
   TrainingIcon,
@@ -25,7 +27,7 @@ import { setTutorialStep, type TutorialStep } from '@/lib/tutorial'
 
 export const SURVEY_URL =
   'https://docs.google.com/forms/d/e/1FAIpQLScQGhSmvuy99jOyKKvHIYtKcbZOGpYucamzrza5CRKezS054A/viewform?usp=dialog'
-const REPORT_URL =
+export const REPORT_URL =
   'https://docs.google.com/forms/d/e/1FAIpQLSduEn4lqqHBp4zuaXKehG3w4DQBXWmp2GdkMNU1tqO5_VAQUw/viewform?usp=publish-editor'
 
 export type HomeMenuGroupKey = 'enhance' | 'social' | 'others'
@@ -111,6 +113,8 @@ export function buildHomeMenu({
 
   const othersItems: HomeMenuItem[] = [
     { key: 'specialThanks', label: locale.specialThanks, icon: <SpecialThanksIcon />, to: '/thanks' },
+    { key: 'terms', label: locale.terms, icon: <TermsIcon />, to: '/terms' },
+    { key: 'privacy', label: locale.privacy, icon: <PrivacyIcon />, to: '/privacy' },
     {
       key: 'survey',
       label: locale.survey,
