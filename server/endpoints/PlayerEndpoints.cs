@@ -1022,6 +1022,8 @@ internal static class PlayerEndpoints
             imagePath = player.ImagePath,
             rebirthCount = player.RebirthCount,
             endlessBestFloor = player.EndlessBestFloor,
+            // クエスト結果画面の「再挑戦」で、クールダウンの残り秒数を出すために返す。
+            questCooldownUntil = player.QuestCooldownUntil,
             job = new
             {
                 code = player.Job.ToString(),
