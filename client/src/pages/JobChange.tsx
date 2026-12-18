@@ -25,7 +25,6 @@ import { useNotify } from '@/contexts/useNotify'
 import { useDebugStatus } from '@/hooks/useDebugStatus'
 import { INITIAL_PLAYER_NAME } from '@/lib/player'
 import { getTutorialStep, setTutorialStep } from '@/lib/tutorial'
-import tutorialLocale from '../../locale/tutorial/Tutorial.json'
 import locale from '../../locale/player-job/JobChange.json'
 import { font, palette, withAlpha } from '@/theme/tokens'
 
@@ -311,37 +310,28 @@ export default function JobChange() {
         )}
       </Box>
       {tutorialStep === 'training-to-lv7' && (
-        <SpotlightTutorial
-          guide="priest"
-          targetId="tutorial-home-btn"
-          message={tutorialLocale.steps.jobChangeToTraining.message}
-        />
+        <SpotlightTutorial targetId="tutorial-home-btn" messageKey="jobChangeToTraining" />
       )}
       {tutorialStep === 'job-change-info' && (
         <SpotlightTutorial
-          guide="priest"
-          message={tutorialLocale.steps.jobChangeInfo.message}
+          messageKey="jobChangeInfo"
           showDismiss
-          dismissLabel={tutorialLocale.steps.jobChangeInfo.dismissLabel}
           onDismiss={() => advanceTutorial('job-change-select')}
         />
       )}
       {tutorialStep === 'job-change-select' && !isSelectGuideClosed && (
         <SpotlightTutorial
-          guide="priest"
           targetId="tutorial-job-change-submit"
-          message={tutorialLocale.steps.jobChangeSelect.message}
+          messageKey="jobChangeSelect"
           dimBackground={false}
           showDismiss
-          dismissLabel={tutorialLocale.closeLabel}
           onDismiss={() => setIsSelectGuideClosed(true)}
         />
       )}
       {tutorialStep === 'job-change-roadmap' && (
         <SpotlightTutorial
-          guide="priest"
           targetId="tutorial-roadmap-tab"
-          message={tutorialLocale.steps.jobChangeRoadmap.message}
+          messageKey="jobChangeRoadmap"
           showDismiss
           onDismiss={() => advanceTutorial('training-to-lv7')}
         />

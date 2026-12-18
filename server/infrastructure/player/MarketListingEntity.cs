@@ -12,5 +12,4 @@ public class MarketListingEntity
     public int RemainingQuantity { get; set; }
     public int UnitPrice { get; set; }
     public DateTimeOffset ListedAt { get; set; }
-    public DateTimeOffset ExpiresAt { get; set; }
 }

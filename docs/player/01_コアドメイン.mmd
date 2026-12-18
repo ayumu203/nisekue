@@ -196,10 +196,7 @@ classDiagram
             +int RemainingQuantity
             +int UnitPrice
             +DateTimeOffset ListedAt
-            +DateTimeOffset ExpiresAt
-            +bool IsExpired(now: DateTimeOffset) bool
             +Purchase(quantity: int, now: DateTimeOffset) void
-            +Expire(now: DateTimeOffset) void
         }
 
         class MarketTradeHistory {

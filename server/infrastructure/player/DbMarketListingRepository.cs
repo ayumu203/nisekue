@@ -15,14 +15,13 @@ public class DbMarketListingRepository(IDbContextFactory<AppDbContext> dbContext
         return entity is null ? null : MarketListingEntityMapper.MapToDomain(entity);
     }
 
-    public async Task<IReadOnlyList<MarketListing>> GetActiveAsync(DateTimeOffset now, PlayerId? excludeSellerId = null)
+    public async Task<IReadOnlyList<MarketListing>> GetActiveAsync(PlayerId? excludeSellerId = null)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync();
         var query = dbContext.MarketListings
             .AsNoTracking()
-            .Where(x => x.ExpiresAt > now && x.RemainingQuantity > 0)
-            .OrderBy(x => x.ExpiresAt)
-            .ThenBy(x => x.ListedAt)
+            .Where(x => x.RemainingQuantity > 0)
+            .OrderBy(x => x.ListedAt)
             .AsQueryable();
 
         if (excludeSellerId is not null)
@@ -35,26 +34,13 @@ public class DbMarketListingRepository(IDbContextFactory<AppDbContext> dbContext
         return entities.Select(MarketListingEntityMapper.MapToDomain).ToArray();
     }
 
-    public async Task<IReadOnlyList<MarketListing>> GetBySellerAsync(PlayerId sellerId, DateTimeOffset now)
+    public async Task<IReadOnlyList<MarketListing>> GetBySellerAsync(PlayerId sellerId)
     {
         await using var dbContext = await dbContextFactory.CreateDbContextAsync();
         var entities = await dbContext.MarketListings
             .AsNoTracking()
-            .Where(x => x.SellerId == sellerId.Value && x.ExpiresAt > now && x.RemainingQuantity > 0)
+            .Where(x => x.SellerId == sellerId.Value && x.RemainingQuantity > 0)
             .OrderByDescending(x => x.ListedAt)
-            .ToListAsync();
-
-        return entities.Select(MarketListingEntityMapper.MapToDomain).ToArray();
-    }
-
-    public async Task<IReadOnlyList<MarketListing>> GetExpiredAsync(DateTimeOffset now)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync();
-        var entities = await dbContext.MarketListings
-            .AsNoTracking()
-            .Where(x => x.ExpiresAt <= now && x.RemainingQuantity > 0)
-            .OrderBy(x => x.ExpiresAt)
-            .ThenBy(x => x.ListedAt)
             .ToListAsync();
 
         return entities.Select(MarketListingEntityMapper.MapToDomain).ToArray();
@@ -79,8 +65,7 @@ public class DbMarketListingRepository(IDbContextFactory<AppDbContext> dbContext
                 Quantity = listing.Quantity,
                 RemainingQuantity = listing.RemainingQuantity,
                 UnitPrice = listing.UnitPrice,
-                ListedAt = listing.ListedAt,
-                ExpiresAt = listing.ExpiresAt
+                ListedAt = listing.ListedAt
             });
         }
         else
@@ -88,19 +73,6 @@ public class DbMarketListingRepository(IDbContextFactory<AppDbContext> dbContext
             existing.RemainingQuantity = listing.RemainingQuantity;
         }
 
-        await dbContext.SaveChangesAsync();
-    }
-
-    public async Task DeleteAsync(MarketListingId id)
-    {
-        await using var dbContext = await dbContextFactory.CreateDbContextAsync();
-        var existing = await dbContext.MarketListings.SingleOrDefaultAsync(x => x.Id == id.Value);
-        if (existing is null)
-        {
-            return;
-        }
-
-        dbContext.MarketListings.Remove(existing);
         await dbContext.SaveChangesAsync();
     }
 }

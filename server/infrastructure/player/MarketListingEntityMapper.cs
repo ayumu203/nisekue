@@ -16,7 +16,6 @@ internal static class MarketListingEntityMapper
             entity.Quantity,
             entity.RemainingQuantity,
             entity.UnitPrice,
-            entity.ListedAt,
-            entity.ExpiresAt);
+            entity.ListedAt);
     }
 }

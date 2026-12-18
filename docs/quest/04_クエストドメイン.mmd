@@ -634,6 +634,10 @@ classDiagram
             +Task~QuestRoomId?~ GetRoomIdAsync(id: QuestRunId)
             +Task~QuestRun?~ GetByRoomIdAsync(roomId: QuestRoomId)
             +Task~bool~ ExistsActiveRunByPlayerAsync(playerId: PlayerId)
+            +Task~IReadOnlyList~QuestRun~~ ListExpiredAsync(now: DateTimeOffset)
+            %% 進行中のランの最も早い行動期限（期限の列だけ 1 行読む）。タイムアウト監視が次の期限まで待つために使う
+            +Task~DateTimeOffset?~ GetNextActionDeadlineAsync()
+            %% 保存後に QuestRunDeadlineSignal で待機中のタイムアウト監視を起こし、期限を取り直させる
             %% 捕獲ペットは QuestRun 内の保留状態として保存し、クリア時にのみ player_pets へ確定する
             +Task SaveAsync(run: QuestRun)
             +Task SaveChatMessagesAsync(run: QuestRun)

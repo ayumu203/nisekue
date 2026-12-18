@@ -10,6 +10,7 @@ using server.infrastructure.player;
 using server.infrastructure.quest;
 using server.infrastructure.training;
 using server.infrastructure.treasuremap;
+using server.infrastructure.tutorial;
 using Xunit;
 
 namespace server.tests.masterdata;
@@ -50,6 +51,7 @@ public class MasterDataIntegrityTests
             ["training_enemies.csv"] = () => new CsvTrainingEnemyRepository(),
             ["treasure_maps.csv"] = () => new CsvTreasureMapRepository(),
             ["reward_pools.csv / reward_entries.csv"] = () => new CsvTreasureMapRewardPoolRepository(),
+            ["tutorial_messages.csv"] = () => new CsvTutorialMessageRepository(),
         };
 
         var failures = new List<string>();

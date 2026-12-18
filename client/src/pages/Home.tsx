@@ -54,7 +54,6 @@ import {
   setTutorialStep,
 } from '@/lib/tutorial'
 import SpotlightTutorial from '@/components/common/SpotlightTutorial'
-import tutorialLocale from '../../locale/tutorial/Tutorial.json'
 import { font, palette } from '@/theme/tokens'
 import { useDailyLogin } from '@/hooks/useDailyLogin'
 
@@ -526,56 +525,40 @@ function Home() {
     <>
       {isDesktop ? desktopLayout : mobileLayout}
       {tutorialStep === 'home-player-setting' && (
-        <SpotlightTutorial targetId="tutorial-gear-btn" message={tutorialLocale.steps.homePlayerSetting.message} />
+        <SpotlightTutorial targetId="tutorial-gear-btn" messageKey="homePlayerSetting" />
       )}
       {tutorialStep === 'home-training' && (
-        <SpotlightTutorial targetId="tutorial-training-btn" message={tutorialLocale.steps.homeTraining.message} />
+        <SpotlightTutorial targetId="tutorial-training-btn" messageKey="homeTraining" />
       )}
       {tutorialStep === 'home-job-change' && (
-        <SpotlightTutorial targetId="tutorial-job-change-btn" message={tutorialLocale.steps.homeJobChange.message} />
+        <SpotlightTutorial targetId="tutorial-job-change-btn" messageKey="homeJobChange" />
       )}
       {tutorialStep === 'training-to-lv7' && (
-        <SpotlightTutorial targetId="tutorial-training-btn" message={tutorialLocale.steps.backToTraining.message} />
+        <SpotlightTutorial targetId="tutorial-training-btn" messageKey="backToTraining" />
       )}
-      {tutorialStep === 'home-quest' && (
-        <SpotlightTutorial targetId="tutorial-quest-btn" message={tutorialLocale.steps.homeQuest.message} />
-      )}
+      {tutorialStep === 'home-quest' && <SpotlightTutorial targetId="tutorial-quest-btn" messageKey="homeQuest" />}
       {tutorialStep === 'home-move-setting' && (
-        <SpotlightTutorial
-          targetId="tutorial-move-setting-btn"
-          message={tutorialLocale.steps.homeMoveSetting.message}
-        />
+        <SpotlightTutorial targetId="tutorial-move-setting-btn" messageKey="homeMoveSetting" />
       )}
       {tutorialStep === 'home-treasure-map' && (
-        <SpotlightTutorial
-          targetId="tutorial-treasure-map-btn"
-          message={tutorialLocale.steps.homeTreasureMap.message}
-        />
+        <SpotlightTutorial targetId="tutorial-treasure-map-btn" messageKey="homeTreasureMap" />
       )}
       {tutorialStep === 'treasure-map-to-home' && (
-        <SpotlightTutorial
-          message={tutorialLocale.steps.tutorialComplete.message}
-          showDismiss
-          dismissLabel={tutorialLocale.steps.tutorialComplete.dismissLabel}
-          onDismiss={() => advanceTutorial('completed')}
-        />
+        <SpotlightTutorial messageKey="tutorialComplete" showDismiss onDismiss={() => advanceTutorial('completed')} />
       )}
       {showSurveyGuide && (
         <SpotlightTutorial
           targetId="tutorial-survey-btn"
-          message={tutorialLocale.steps.surveyGuide.message}
+          messageKey="surveyGuide"
           showDismiss
-          dismissLabel={tutorialLocale.steps.surveyGuide.dismissLabel}
           onDismiss={dismissSurveyGuide}
         />
       )}
       {showRebirthTutorial && (
         <SpotlightTutorial
-          guide="highPriest"
           targetId="tutorial-rebirth-btn"
-          message={tutorialLocale.steps.rebirthGuide.message}
+          messageKey="rebirthGuide"
           showDismiss
-          dismissLabel={tutorialLocale.steps.rebirthGuide.dismissLabel}
           onDismiss={() => {
             if (userId) {
               setRebirthTutorialShown(userId)

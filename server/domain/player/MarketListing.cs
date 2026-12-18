@@ -10,8 +10,7 @@ public class MarketListing(
     int quantity,
     int remainingQuantity,
     int unitPrice,
-    DateTimeOffset listedAt,
-    DateTimeOffset expiresAt)
+    DateTimeOffset listedAt)
 {
     public MarketListingId Id { get; } = id;
     public PlayerId SellerId { get; } = sellerId;
@@ -23,9 +22,7 @@ public class MarketListing(
     public int RemainingQuantity { get; private set; } = ValidatePositive(remainingQuantity, nameof(remainingQuantity));
     public int UnitPrice { get; } = ValidatePositive(unitPrice, nameof(unitPrice));
     public DateTimeOffset ListedAt { get; } = listedAt;
-    public DateTimeOffset ExpiresAt { get; } = expiresAt;
 
-    public bool IsExpired(DateTimeOffset now) => now >= ExpiresAt;
     public bool IsSoldOut => RemainingQuantity <= 0;
 
     public void Purchase(int quantity)

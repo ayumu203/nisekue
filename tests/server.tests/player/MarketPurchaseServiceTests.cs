@@ -35,8 +35,7 @@ public class MarketPurchaseServiceTests
                 Quantity = 5,
                 RemainingQuantity = 5,
                 UnitPrice = 15,
-                ListedAt = now.AddMinutes(-5),
-                ExpiresAt = now.AddDays(1)
+                ListedAt = now.AddMinutes(-5)
             });
             await seedContext.SaveChangesAsync();
         }
@@ -68,6 +67,48 @@ public class MarketPurchaseServiceTests
     }
 
     [Fact]
+    public async Task PurchaseAsync_WhenListingIsOld_CanStillBePurchased()
+    {
+        var databaseName = $"market-purchase-{Guid.NewGuid()}";
+        var now = DateTimeOffset.UtcNow;
+        var buyerId = Guid.NewGuid();
+        var sellerId = Guid.NewGuid();
+        var listingId = Guid.NewGuid();
+
+        await using (var seedContext = CreateDbContext(databaseName))
+        {
+            await seedContext.Database.EnsureCreatedAsync();
+            seedContext.Players.Add(CreatePlayerEntity(buyerId, "buyer", gold: 100));
+            seedContext.Players.Add(CreatePlayerEntity(sellerId, "seller", gold: 20));
+            seedContext.MarketListings.Add(new MarketListingEntity
+            {
+                Id = listingId,
+                SellerId = sellerId,
+                ItemId = 3001,
+                ItemName = "古い体力の実",
+                FlavorText = "テスト用",
+                Quantity = 1,
+                RemainingQuantity = 1,
+                UnitPrice = 15,
+                ListedAt = now.AddDays(-365)
+            });
+            await seedContext.SaveChangesAsync();
+        }
+
+        var service = new MarketPurchaseService(
+            new TestDbContextFactory(databaseName),
+            new PlayerForUpdateLockService(),
+            new TestItemRepository(new Item(new ItemId(3001), "いのちのたね", "HP+1", 99, ItemEffectType.StatBoost)));
+
+        var result = await service.PurchaseAsync(new PlayerId(buyerId), new MarketListingId(listingId), 1);
+
+        result.TotalPrice.Should().Be(15);
+        await using var verifyContext = CreateDbContext(databaseName);
+        verifyContext.MarketListings.Should().BeEmpty();
+        verifyContext.PlayerItemStacks.Single().PlayerId.Should().Be(buyerId);
+    }
+
+    [Fact]
     public async Task PurchaseAsync_WhenBuyerCannotAfford_DoesNotPersistPartialUpdates()
     {
         var databaseName = $"market-purchase-{Guid.NewGuid()}";
@@ -91,8 +132,7 @@ public class MarketPurchaseServiceTests
                 Quantity = 1,
                 RemainingQuantity = 1,
                 UnitPrice = 50,
-                ListedAt = now.AddMinutes(-5),
-                ExpiresAt = now.AddDays(1)
+                ListedAt = now.AddMinutes(-5)
             });
             await seedContext.SaveChangesAsync();
         }
@@ -148,8 +188,7 @@ public class MarketPurchaseServiceTests
                 Quantity = 5,
                 RemainingQuantity = 5,
                 UnitPrice = 10,
-                ListedAt = now.AddMinutes(-5),
-                ExpiresAt = now.AddDays(1)
+                ListedAt = now.AddMinutes(-5)
             });
             await seedContext.SaveChangesAsync();
         }
@@ -211,8 +250,7 @@ public class MarketPurchaseServiceTests
                 Quantity = 1,
                 RemainingQuantity = 1,
                 UnitPrice = 40,
-                ListedAt = now.AddMinutes(-5),
-                ExpiresAt = now.AddDays(1)
+                ListedAt = now.AddMinutes(-5)
             });
             await seedContext.SaveChangesAsync();
         }

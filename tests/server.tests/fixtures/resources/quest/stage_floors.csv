@@ -44,11 +44,6 @@ stage_id,floor_no,floor_type,exp_rate,gold_rate
 8,8,Normal,0.4,2.4
 8,9,Normal,0.43,2.58
 8,10,Boss,0.47,2.82
-9,1,Normal,0.5,3
-9,2,Normal,0.55,3.3
-9,3,Normal,0.6,3.6
-9,4,Normal,0.66,3.96
-9,5,Boss,0.75,4.5
 10,1,Normal,0.85,5.1
 10,2,Normal,0.94,5.64
 10,3,Normal,1.02,6.12

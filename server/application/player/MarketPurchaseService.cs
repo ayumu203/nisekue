@@ -37,11 +37,6 @@ public sealed class MarketPurchaseService(
             throw new MarketPurchaseFailedException(StatusCodes.Status400BadRequest, "自分の出品は購入できません。");
         }
 
-        if (listing.IsExpired(now))
-        {
-            throw new MarketPurchaseFailedException(StatusCodes.Status422UnprocessableEntity, "期限切れの出品です。");
-        }
-
         if (quantity > listing.RemainingQuantity)
         {
             throw new MarketPurchaseFailedException(StatusCodes.Status409Conflict, "出品残数が不足しています。");
@@ -130,7 +125,7 @@ public sealed class MarketPurchaseService(
             throw new MarketPurchaseFailedException(StatusCodes.Status400BadRequest, "装備は1件ずつのみ購入できます。");
         }
 
-        if (await CalculateUsedSlotsForPlayerAsync(dbContext, buyerId, now) + 1 > 20)
+        if (await CalculateUsedSlotsForPlayerAsync(dbContext, buyerId) + 1 > 20)
         {
             throw new MarketPurchaseFailedException(StatusCodes.Status422UnprocessableEntity, "所持枠が不足しています。");
         }
@@ -172,7 +167,7 @@ public sealed class MarketPurchaseService(
         var existingStackEntity = await FindPlayerItemStackAsync(dbContext, buyerId, item.Id.Value);
         if (existingStackEntity is null)
         {
-            if (await CalculateUsedSlotsForPlayerAsync(dbContext, buyerId, now) + 1 > 20)
+            if (await CalculateUsedSlotsForPlayerAsync(dbContext, buyerId) + 1 > 20)
             {
                 throw new MarketPurchaseFailedException(StatusCodes.Status422UnprocessableEntity, "所持枠が不足しています。");
             }
@@ -198,11 +193,11 @@ public sealed class MarketPurchaseService(
         PlayerItemStackEntityMapper.ApplyEntity(existingStackEntity, stack);
     }
 
-    private static async Task<int> CalculateUsedSlotsForPlayerAsync(AppDbContext dbContext, Guid playerId, DateTimeOffset now)
+    private static async Task<int> CalculateUsedSlotsForPlayerAsync(AppDbContext dbContext, Guid playerId)
     {
         var listedEquipmentIds = await dbContext.MarketListings
             .AsNoTracking()
-            .Where(x => x.SellerId == playerId && x.ExpiresAt > now && x.RemainingQuantity > 0 && x.PlayerEquipmentId != null)
+            .Where(x => x.SellerId == playerId && x.RemainingQuantity > 0 && x.PlayerEquipmentId != null)
             .Select(x => x.PlayerEquipmentId!.Value)
             .ToHashSetAsync();
         var playerEquipments = await dbContext.PlayerEquipments

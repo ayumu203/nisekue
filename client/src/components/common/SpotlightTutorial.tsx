@@ -4,8 +4,10 @@ import { loadDefaultJapaneseParser } from 'budoux'
 import { Fragment, useLayoutEffect, useState } from 'react'
 import { useAuth } from '@/contexts/useAuth'
 import { useDebugStatus } from '@/hooks/useDebugStatus'
+import { useTutorialMessage } from '@/hooks/useTutorialMessages'
 import { resolvePublicAssetPath } from '@/lib/assets'
 import { completeTutorial } from '@/lib/tutorial'
+import type { TutorialMessageKey } from '@/lib/tutorialMessages'
 import tutorialLocale from '../../../locale/tutorial/Tutorial.json'
 import { getGuidePortraitPlacement, TUTORIAL_GUIDES, type TutorialGuideId } from './tutorialGuides'
 import { font, palette, withAlpha } from '@/theme/tokens'
@@ -18,20 +20,28 @@ type TargetRect = {
 }
 
 type SpotlightTutorialProps = {
+  // 吹き出しの ID。文言・話すキャラ・ボタンの文言はマスタデータのスプレッドシート（tutorial_messages）から引く
+  messageKey: TutorialMessageKey
   targetId?: string
   // 矢印で指す要素。指定がなければ targetId を指す
   pointerTargetId?: string
-  message: string
   subMessage?: string
   showDismiss?: boolean
-  dismissLabel?: string
   onDismiss?: () => void
   padding?: number
-  // 話しているキャラ。指定がなければ受付嬢
-  guide?: TutorialGuideId
   // 周りを暗くするか。ほかの所も自由に操作してよい場面では false にして、枠と矢印だけで示す
   dimBackground?: boolean
 }
+
+type SpotlightTutorialViewProps = Omit<SpotlightTutorialProps, 'messageKey'> & {
+  message: string
+  dismissLabel: string
+  // 話しているキャラ
+  guide: TutorialGuideId
+}
+
+// スプレッドシートでボタンの文言が空のときの文言
+const DEFAULT_DISMISS_LABEL = '次へ'
 
 // 実際の画面（歯車ボタン・外枠）の配色に合わせる
 const WINDOW_COLOR = palette.brown500
@@ -173,18 +183,36 @@ function PointerArrow({ direction }: { direction: 'up' | 'down' }) {
   )
 }
 
-export default function SpotlightTutorial({
+export default function SpotlightTutorial({ messageKey, ...props }: SpotlightTutorialProps) {
+  const tutorialMessage = useTutorialMessage(messageKey)
+
+  // 文言を取得できるまで（取得に失敗したときも）吹き出しを出さない。段階は進まないので次に開いたときに出る
+  if (!tutorialMessage) {
+    return null
+  }
+
+  return (
+    <SpotlightTutorialView
+      {...props}
+      message={tutorialMessage.message}
+      guide={tutorialMessage.guide}
+      dismissLabel={tutorialMessage.dismissLabel ?? DEFAULT_DISMISS_LABEL}
+    />
+  )
+}
+
+function SpotlightTutorialView({
   targetId,
   message,
   subMessage,
   showDismiss = false,
-  dismissLabel = '次へ',
+  dismissLabel,
   onDismiss,
   padding = 12,
-  guide = 'receptionist',
+  guide,
   dimBackground = true,
   pointerTargetId,
-}: SpotlightTutorialProps) {
+}: SpotlightTutorialViewProps) {
   const guideInfo = TUTORIAL_GUIDES[guide]
   const portraitPlacement = getGuidePortraitPlacement(guideInfo)
   const targetRect = useTargetRect(targetId, padding)

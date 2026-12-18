@@ -1,12 +1,6 @@
 classDiagram
     %% Enum 定義は docs/common/01_Enum.mmd を参照
     namespace CleanupDomain {
-        class MarketListingCleanupService {
-            <<Application Service>>
-            +DeleteExpiredAsync(now: DateTimeOffset) CleanupExpiredMarketListingsResult
-            -DeleteListedEquipmentIfNeededAsync(listing: MarketListing) string
-        }
-
         class DevelopmentDataCleanupService {
             <<Application Service>>
             +CleanupAsync() DevelopmentDataCleanupResult
@@ -33,13 +27,6 @@ classDiagram
             <<Background Service>>
             +ExecuteAsync(stoppingToken: CancellationToken) Task
             +IntervalDays = 7
-        }
-
-        class CleanupExpiredMarketListingsResult {
-            <<Value Object>>
-            +int DeletedListings
-            +int DeletedEquipments
-            +int DeletedItemQuantity
         }
 
         class DevelopmentDataCleanupResult {
@@ -91,29 +78,6 @@ classDiagram
             +Task DeleteSnapshotAsync(snapshotAt: DateTimeOffset)
         }
 
-        class IMarketListingRepository {
-            <<Repository>>
-            +Task~IReadOnlyList~MarketListing~~ GetExpiredAsync(now: DateTimeOffset)
-            +Task DeleteAsync(id: MarketListingId)
-        }
-
-        class IPlayerEquipmentRepository {
-            <<Repository>>
-            +Task~PlayerEquipment?~ GetAsync(id: PlayerEquipmentId)
-            +Task DeleteAsync(id: PlayerEquipmentId)
-        }
-
-        class IItemDeletionLogRepository {
-            <<Repository>>
-            +Task AddAsync(log: ItemDeletionLog)
-        }
-
-        class ItemCleanupMaintenanceEndpoint {
-            <<Endpoint>>
-            +POST /internal/market/listings/cleanup-expired
-            +Header X-Maintenance-Token
-        }
-
         class DevelopmentCleanupMaintenanceEndpoint {
             <<Endpoint>>
             +POST /internal/development/cleanup-game-data
@@ -134,19 +98,10 @@ classDiagram
         }
     }
 
-    MarketListingCleanupService ..> IMarketListingRepository : use
-    MarketListingCleanupService ..> IPlayerEquipmentRepository : use
-    MarketListingCleanupService ..> IItemDeletionLogRepository : use
-    MarketListingCleanupService ..> CleanupExpiredMarketListingsResult : returns
-    MarketListingCleanupService ..> MarketListing : cleanup target
-    MarketListingCleanupService ..> PlayerEquipment : deletes listed equipment
-    MarketListingCleanupService ..> ItemDeletionLog : writes
     DevelopmentDataCleanupService ..> AppDbContext : use
     DevelopmentDataCleanupService ..> DevelopmentDataCleanupResult : returns
     RankingAggregationService ..> IRankingEntryRepository : use
     RankingAggregationService ..> RankingAggregationResult : returns
-    ItemCleanupMaintenanceEndpoint ..> MarketListingCleanupService : calls
-    ItemCleanupMaintenanceEndpoint ..> MaintenanceConfiguration : validates token
     DevelopmentCleanupMaintenanceEndpoint ..> DevelopmentDataCleanupService : calls
     DevelopmentCleanupMaintenanceEndpoint ..> MaintenanceConfiguration : validates token
     RankingMaintenanceEndpoint ..> RankingAggregationService : calls

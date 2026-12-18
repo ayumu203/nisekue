@@ -10,7 +10,6 @@ const trainingBackgroundPaths = [
   'image/quest/college-town-battlefield.png',
   'image/quest/ehi-park-battlefield.png',
   'image/quest/ougon-no-sato-battlefield.png',
-  'image/quest/tenkai-gakudan-battlefield.png',
   'image/quest/trial-forest-battlefield.png',
   'image/quest/rush-rush-battlefield.png',
   'image/quest/last-sanctuary-battlefield.png',

@@ -1398,8 +1398,7 @@ public class QuestRunServiceTests
             quantity: 1,
             remainingQuantity: 1,
             unitPrice: 50,
-            listedAt: DateTimeOffset.UtcNow,
-            expiresAt: DateTimeOffset.UtcNow.AddDays(15));
+            listedAt: DateTimeOffset.UtcNow);
         var service = new QuestRunService(
             repository,
             roomRepository,
@@ -2588,6 +2587,10 @@ public class QuestRunServiceTests
         public Task<IReadOnlyList<QuestRun>> ListExpiredAsync(DateTimeOffset now)
             => Task.FromResult<IReadOnlyList<QuestRun>>(StoredRun is not null && StoredRun.TurnState.ActionDeadlineAt <= now ? [StoredRun] : []);
 
+        public Task<DateTimeOffset?> GetNextActionDeadlineAsync()
+            => Task.FromResult<DateTimeOffset?>(
+                StoredRun is { Status: QuestRunStatus.InProgress } ? StoredRun.TurnState.ActionDeadlineAt : null);
+
         public Task SaveAsync(QuestRun run)
         {
             if (RemainingSaveFailures > 0)
@@ -2844,31 +2847,20 @@ public class QuestRunServiceTests
         public Task<MarketListing?> GetAsync(MarketListingId id)
             => Task.FromResult(listingsById.GetValueOrDefault(id));
 
-        public Task<IReadOnlyList<MarketListing>> GetActiveAsync(DateTimeOffset now, PlayerId? excludeSellerId = null)
+        public Task<IReadOnlyList<MarketListing>> GetActiveAsync(PlayerId? excludeSellerId = null)
             => Task.FromResult((IReadOnlyList<MarketListing>)listingsById.Values
-                .Where(x => !x.IsExpired(now) && !x.IsSoldOut)
+                .Where(x => !x.IsSoldOut)
                 .Where(x => excludeSellerId is null || x.SellerId != excludeSellerId)
                 .ToArray());
 
-        public Task<IReadOnlyList<MarketListing>> GetBySellerAsync(PlayerId sellerId, DateTimeOffset now)
+        public Task<IReadOnlyList<MarketListing>> GetBySellerAsync(PlayerId sellerId)
             => Task.FromResult((IReadOnlyList<MarketListing>)listingsById.Values
-                .Where(x => x.SellerId == sellerId && !x.IsExpired(now) && !x.IsSoldOut)
-                .ToArray());
-
-        public Task<IReadOnlyList<MarketListing>> GetExpiredAsync(DateTimeOffset now)
-            => Task.FromResult((IReadOnlyList<MarketListing>)listingsById.Values
-                .Where(x => x.IsExpired(now) && !x.IsSoldOut)
+                .Where(x => x.SellerId == sellerId && !x.IsSoldOut)
                 .ToArray());
 
         public Task SaveAsync(MarketListing listing)
         {
             listingsById[listing.Id] = listing;
-            return Task.CompletedTask;
-        }
-
-        public Task DeleteAsync(MarketListingId id)
-        {
-            listingsById.Remove(id);
             return Task.CompletedTask;
         }
     }

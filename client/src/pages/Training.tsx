@@ -29,7 +29,6 @@ import { useMobileScrollToRef } from '@/hooks/useMobileScrollToRef'
 import { getTutorialStep, setTutorialStep, type TutorialStep } from '@/lib/tutorial'
 import { getNextMoveTurnIndex } from '@/lib/trainingMovePlan'
 import SpotlightTutorial from '@/components/common/SpotlightTutorial'
-import tutorialLocale from '../../locale/tutorial/Tutorial.json'
 import { INITIAL_PLAYER_NAME } from '@/lib/player'
 import locale from '../../locale/training/Training.json'
 import type { ExecuteTrainingResponse, TrainingEnemy } from '@/schema/training'
@@ -799,61 +798,42 @@ export default function Training() {
         {content}
       </Box>
       {tutorialStep === 'home-job-change' && (
-        <SpotlightTutorial
-          guide="instructor"
-          targetId="tutorial-home-btn"
-          message={tutorialLocale.steps.trainingToJobChange.message}
-        />
+        <SpotlightTutorial targetId="tutorial-home-btn" messageKey="trainingToJobChange" />
       )}
       {tutorialStep === 'training-fight' && (
-        <SpotlightTutorial
-          guide="instructor"
-          targetId="tutorial-fight-card"
-          message={tutorialLocale.steps.trainingFight.message}
-        />
+        <SpotlightTutorial targetId="tutorial-fight-card" messageKey="trainingFight" />
       )}
       {tutorialStep === 'training-move-select' && (
         <SpotlightTutorial
-          guide="instructor"
           targetId="tutorial-move-plan-form"
           dimBackground={false}
           pointerTargetId="tutorial-next-move-select"
-          message={tutorialLocale.steps.trainingMoveSelect.message}
+          messageKey="trainingMoveSelect"
           showDismiss
           onDismiss={() => advanceTutorial('training-confirm')}
         />
       )}
       {tutorialStep === 'training-confirm' && (
-        <SpotlightTutorial
-          guide="instructor"
-          targetId="tutorial-start-training-btn"
-          message={tutorialLocale.steps.trainingConfirm.message}
-        />
+        <SpotlightTutorial targetId="tutorial-start-training-btn" messageKey="trainingConfirm" />
       )}
       {tutorialStep === 'training-to-lv5' && closedTutorialStep !== 'training-to-lv5' && (
         <SpotlightTutorial
-          guide="instructor"
-          message={tutorialLocale.steps.trainingToLv5.message}
+          messageKey="trainingToLv5"
           showDismiss
-          dismissLabel={tutorialLocale.closeLabel}
           onDismiss={() => setClosedTutorialStep('training-to-lv5')}
         />
       )}
       {tutorialStep === 'training-to-lv7' && closedTutorialStep !== 'training-to-lv7' && (
         <SpotlightTutorial
-          guide="instructor"
-          message={tutorialLocale.steps.trainingToLv7.message}
+          messageKey="trainingToLv7"
           showDismiss
-          dismissLabel={tutorialLocale.closeLabel}
           onDismiss={() => setClosedTutorialStep('training-to-lv7')}
         />
       )}
       {tutorialStep === 'training-quest-guide' && (
         <SpotlightTutorial
-          guide="instructor"
-          message={tutorialLocale.steps.trainingQuestGuide.message}
+          messageKey="trainingQuestGuide"
           showDismiss
-          dismissLabel={tutorialLocale.steps.trainingQuestGuide.dismissLabel}
           onDismiss={() => advanceTutorial('home-quest')}
         />
       )}

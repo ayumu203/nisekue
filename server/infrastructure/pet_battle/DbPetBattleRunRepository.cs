@@ -6,10 +6,13 @@ using server.domain.pet_battle;
 using server.domain.pet_battle.enums;
 using server.domain.player;
 using server.domain.quest.enums;
+using server.shared.scheduling;
 
 namespace server.infrastructure.pet_battle;
 
-public class DbPetBattleRunRepository(IDbContextFactory<AppDbContext> dbContextFactory) : IPetBattleRunRepository
+public class DbPetBattleRunRepository(
+    IDbContextFactory<AppDbContext> dbContextFactory,
+    PetBattleRunDeadlineSignal? deadlineSignal = null) : IPetBattleRunRepository
 {
     public async Task<PetBattleRun?> GetAsync(PetBattleRunId id)
     {
@@ -55,6 +58,20 @@ public class DbPetBattleRunRepository(IDbContextFactory<AppDbContext> dbContextF
             .ToListAsync();
 
         return MapToDomain(entity, commands);
+    }
+
+    public async Task<DateTimeOffset?> GetNextActionDeadlineAsync()
+    {
+        await using var dbContext = await dbContextFactory.CreateDbContextAsync();
+        // ix_pet_battle_runs_status_deadline を使い、期限の列だけを 1 行読む。
+        var deadlines = await dbContext.PetBattleRuns
+            .AsNoTracking()
+            .Where(x => x.Status == (int)PetBattleRunStatus.InProgress)
+            .OrderBy(x => x.ActionDeadlineAt)
+            .Select(x => x.ActionDeadlineAt)
+            .Take(1)
+            .ToListAsync();
+        return deadlines.Count == 0 ? null : deadlines[0];
     }
 
     public async Task<IReadOnlyList<PetBattleRun>> ListExpiredAsync(DateTimeOffset now)
@@ -142,6 +159,9 @@ public class DbPetBattleRunRepository(IDbContextFactory<AppDbContext> dbContextF
 
         await dbContext.SaveChangesAsync();
         run.SyncVersion(run.Version);
+
+        // 行動期限や状態が変わった可能性があるので、待機中のタイムアウト監視に期限を取り直させる。
+        deadlineSignal?.Notify();
     }
 
     private static async Task SyncTurnCommandsAsync(AppDbContext dbContext, PetBattleRun run)

@@ -1,8 +1,17 @@
 // スプレッドシートの値を、サーバーの CSV ローダーが読める形式へ変換する純粋関数群。
 // ローダーは各行を単純に `,` で分割するため、カンマや改行を含むセルはエラーにする。
+// ただし MULTILINE_TEXT_CSV_PATHS に載せた CSV だけは、セル内の改行を `\n`（`\` は `\\`）に置き換えて書き出す。
+
+/** セル内の改行（Alt+Enter）を許す CSV。ローダー側で `\n` と `\\` を元に戻す。 */
+export const MULTILINE_TEXT_CSV_PATHS = new Set(['server/resources/tutorial/tutorial_messages.csv'])
+
+/** 改行を `\n`、`\` を `\\` にする（改行を許す CSV 用）。 */
+export function escapeLineBreaks(text) {
+  return text.replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n')
+}
 
 /** Sheets API (UNFORMATTED_VALUE) が返すセル値を CSV 用の文字列にする。 */
-export function cellToString(value, where) {
+export function cellToString(value, where, { multilineText = false } = {}) {
   if (value === null || value === undefined) return ''
   if (typeof value === 'boolean') return value ? 'true' : 'false'
   if (typeof value === 'number') {
@@ -13,6 +22,7 @@ export function cellToString(value, where) {
   }
   const text = String(value)
   if (text.includes(',')) throw new Error(`${where}: セルにカンマを含めることはできません (${JSON.stringify(text)})`)
+  if (multilineText) return escapeLineBreaks(text)
   if (/[\r\n]/.test(text)) throw new Error(`${where}: セルに改行を含めることはできません (${JSON.stringify(text)})`)
   return text
 }
@@ -35,8 +45,9 @@ function isEmptyCell(value) {
  * - 完全に空の行は捨てる
  * - ヘッダーより右にデータがある行はエラー
  * - 改行は LF、末尾に改行を付ける
+ * - multilineText を付けると、データ行のセル内の改行を `\n` にして書き出す（ヘッダーの改行はエラーのまま）
  */
-export function tableToCsv(values, tabName) {
+export function tableToCsv(values, tabName, { multilineText = false } = {}) {
   const rows = values ?? []
   const header = [...(rows[0] ?? [])]
   while (header.length > 0 && isEmptyCell(header[header.length - 1])) header.pop()
@@ -60,7 +71,9 @@ export function tableToCsv(values, tabName) {
         throw new Error(`${tabName}!${columnName(header.length + offset)}${rowNo}: ヘッダーより右にデータがあります`)
       }
     })
-    const line = headerNames.map((_, col) => cellToString(cells[col], `${tabName}!${columnName(col)}${rowNo}`))
+    const line = headerNames.map((_, col) =>
+      cellToString(cells[col], `${tabName}!${columnName(col)}${rowNo}`, { multilineText }),
+    )
     lines.push(line.join(','))
   })
 

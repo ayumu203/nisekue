@@ -8,7 +8,6 @@ import GoogleColorIcon from '@/components/common/GoogleColorIcon'
 import HomeNavIconButton from '@/components/common/HomeNavIconButton'
 import SpotlightTutorial from '@/components/common/SpotlightTutorial'
 import { getTutorialStep, setTutorialStep } from '@/lib/tutorial'
-import tutorialLocale from '../../locale/tutorial/Tutorial.json'
 import {
   googleButtonSx,
   greenOutlinedInputSx,
@@ -557,9 +556,8 @@ export default function PlayerSetting() {
         <SpotlightTutorial
           targetId="tutorial-name-field"
           dimBackground={false}
-          message={tutorialLocale.steps.playerSettingName.message}
+          messageKey="playerSettingName"
           showDismiss
-          dismissLabel={tutorialLocale.steps.playerSettingName.dismissLabel}
           onDismiss={() => advanceTutorial('player-setting-random')}
         />
       )}
@@ -567,7 +565,7 @@ export default function PlayerSetting() {
         <SpotlightTutorial
           targetId="tutorial-random-btn"
           dimBackground={false}
-          message={tutorialLocale.steps.playerSettingRandom.message}
+          messageKey="playerSettingRandom"
           showDismiss
           onDismiss={() => advanceTutorial('player-setting-image-list')}
         />
@@ -576,7 +574,7 @@ export default function PlayerSetting() {
         <SpotlightTutorial
           targetId="tutorial-image-list-btn"
           dimBackground={false}
-          message={tutorialLocale.steps.playerSettingImageList.message}
+          messageKey="playerSettingImageList"
           showDismiss
           onDismiss={() => advanceTutorial('player-setting-save')}
         />
@@ -585,7 +583,7 @@ export default function PlayerSetting() {
         <SpotlightTutorial
           targetId="tutorial-save-btn"
           dimBackground={false}
-          message={tutorialLocale.steps.playerSettingSave.message}
+          messageKey="playerSettingSave"
           showDismiss
           onDismiss={() => advanceTutorial('player-setting-account')}
         />
@@ -593,17 +591,13 @@ export default function PlayerSetting() {
       {tutorialStep === 'player-setting-account' && (
         <SpotlightTutorial
           targetId="tutorial-account-section"
-          message={tutorialLocale.steps.playerSettingAccount.message}
+          messageKey="playerSettingAccount"
           showDismiss
-          dismissLabel={tutorialLocale.steps.playerSettingAccount.dismissLabel}
           onDismiss={() => advanceTutorial('player-setting-to-home')}
         />
       )}
       {tutorialStep === 'player-setting-to-home' && (
-        <SpotlightTutorial
-          targetId="tutorial-home-btn-setting"
-          message={tutorialLocale.steps.playerSettingToHome.message}
-        />
+        <SpotlightTutorial targetId="tutorial-home-btn-setting" messageKey="playerSettingToHome" />
       )}
     </Container>
   )

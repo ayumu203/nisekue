@@ -128,6 +128,7 @@ import {
 } from '@/schema/treasureMap'
 import { getRankingsResponseSchema } from '@/schema/ranking'
 import { getAnnouncementsResponseSchema } from '@/schema/announcement'
+import { getTutorialMessagesResponseSchema } from '@/schema/tutorial'
 import {
   claimLoginBonusRequestSchema,
   claimLoginBonusResponseSchema,
@@ -244,6 +245,7 @@ export type {
 } from '@/schema/treasureMap'
 export type { GetRankingsResponse, RankingRow } from '@/schema/ranking'
 export type { Announcement, GetAnnouncementsResponse } from '@/schema/announcement'
+export type { GetTutorialMessagesResponse, TutorialMessage } from '@/schema/tutorial'
 import {
   assignPetBattleSlotRequestSchema,
   getPetBattleStatsResponseSchema,
@@ -782,6 +784,13 @@ export const endpoints = {
       path: '/announcements',
       method: 'GET',
       responseSchema: getAnnouncementsResponseSchema,
+    },
+  },
+  tutorial: {
+    listMessages: {
+      path: '/tutorial/messages',
+      method: 'GET',
+      responseSchema: getTutorialMessagesResponseSchema,
     },
   },
   debug: {

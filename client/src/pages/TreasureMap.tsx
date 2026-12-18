@@ -30,7 +30,6 @@ import { useNotify } from '@/contexts/useNotify'
 import { useDebugStatus } from '@/hooks/useDebugStatus'
 import { resolveCharacterAssetPath, resolvePublicAssetPath } from '@/lib/assets'
 import { getTutorialStep, setTutorialStep } from '@/lib/tutorial'
-import tutorialLocale from '../../locale/tutorial/Tutorial.json'
 import locale from '../../locale/treasure-map/TreasureMap.json'
 import type { TreasureMapExpedition, TreasureMapSummary } from '@/schema/treasureMap'
 import { font, palette, withAlpha } from '@/theme/tokens'
@@ -1037,19 +1036,13 @@ export default function TreasureMap() {
       </Box>
       {tutorialStep === 'treasure-map-info' && (
         <SpotlightTutorial
-          guide="adventurer"
-          message={tutorialLocale.steps.treasureMapInfo.message}
+          messageKey="treasureMapInfo"
           showDismiss
-          dismissLabel={tutorialLocale.steps.treasureMapInfo.dismissLabel}
           onDismiss={() => advanceTutorial('treasure-map-to-home')}
         />
       )}
       {tutorialStep === 'treasure-map-to-home' && (
-        <SpotlightTutorial
-          guide="adventurer"
-          targetId="tutorial-home-btn-treasure"
-          message={tutorialLocale.steps.treasureMapToHome.message}
-        />
+        <SpotlightTutorial targetId="tutorial-home-btn-treasure" messageKey="treasureMapToHome" />
       )}
     </Box>
   )

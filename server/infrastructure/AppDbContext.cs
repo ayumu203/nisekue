@@ -317,9 +317,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         marketListing.Property(x => x.RemainingQuantity).HasColumnName("remaining_quantity").IsRequired();
         marketListing.Property(x => x.UnitPrice).HasColumnName("unit_price").IsRequired();
         marketListing.Property(x => x.ListedAt).HasColumnName("listed_at").IsRequired();
-        marketListing.Property(x => x.ExpiresAt).HasColumnName("expires_at").IsRequired();
         marketListing.HasIndex(x => x.SellerId);
-        marketListing.HasIndex(x => x.ExpiresAt);
 
         var marketTradeHistory = modelBuilder.Entity<MarketTradeHistoryEntity>();
         marketTradeHistory.ToTable("market_trade_histories", "internal");

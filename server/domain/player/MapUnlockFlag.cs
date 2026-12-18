@@ -2,7 +2,8 @@ namespace server.domain.player;
 
 public static class MapUnlockFlag
 {
-    public const int Map1 = 0x1; // 天界の楽団
+    // 天界の楽団（削除済み）。ほかのフラグのビットを変えないため値は欠番として残す。
+    public const int Map1 = 0x1;
     public const int Map2 = 0x2; // 黄金の里
     public const int Map3 = 0x4; // エンドレス（はてなき旅路）
 
