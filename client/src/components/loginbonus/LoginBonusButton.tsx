@@ -464,6 +464,7 @@ export default function LoginBonusButton({ autoOpen = false, variant = 'header' 
                       choices={choiceReward.choices}
                       selectedItemId={selectedItemId}
                       onSelect={setSelectedItemId}
+                      centered
                     />
                   </Box>
                 )}
