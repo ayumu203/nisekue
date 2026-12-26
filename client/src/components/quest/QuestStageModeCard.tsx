@@ -14,6 +14,8 @@ type QuestStageModeCardProps = {
   onSelect: (stageId: number, mode: CreateQuestRoomRequest['mode']) => void
   // スマホ用の小さいカード（訓練場の相手カードと同じ作り：上に背景と敵、下の白地に名前とボタン）
   compact?: boolean
+  // 「ソロ」ボタンの id（チュートリアルで指すとき）
+  soloButtonId?: string
 }
 
 const modeButtonSx = {
@@ -31,6 +33,7 @@ export default function QuestStageModeCard({
   selectedMode,
   onSelect,
   compact = false,
+  soloButtonId,
 }: QuestStageModeCardProps) {
   const isEndless = stage.progressionType === 'Endless'
   // 名鑑の祠：ソロ限定・推奨レベルは伏せる・アイコンは自分
@@ -47,6 +50,7 @@ export default function QuestStageModeCard({
   const badge = isEndless ? locale.endless.badge : isMirror ? locale.mirror.badge : null
   const modeButton = (mode: CreateQuestRoomRequest['mode'], selected: boolean, label: string) => (
     <Button
+      id={mode === 'Solo' ? soloButtonId : undefined}
       variant={selected ? 'contained' : 'outlined'}
       onClick={() => onSelect(stage.stageId, mode)}
       disableRipple
@@ -257,6 +261,7 @@ export default function QuestStageModeCard({
 
           <Stack direction="row" spacing={1} alignItems="center" justifyContent="flex-end" sx={{ width: '100%' }}>
             <Button
+              id={soloButtonId}
               variant={isSoloSelected ? 'contained' : 'outlined'}
               onClick={() => onSelect(stage.stageId, 'Solo')}
               disableRipple

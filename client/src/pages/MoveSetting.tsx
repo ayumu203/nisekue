@@ -158,12 +158,14 @@ export default function MoveSetting() {
     }
   }
 
-  const tutorialHomeButtonId = tutorialStep === 'home-treasure-map' ? 'tutorial-home-btn-move' : undefined
+  // スキルの案内を終えて次へ移る段階。スマホはホームへ戻るボタンを、PC はヘッダーの「宝の地図」を指す
+  const tutorialHomeButtonId = !isDesktop && tutorialStep === 'home-treasure-map' ? 'tutorial-home-btn-move' : undefined
+  const toNextTutorialTargetId = isDesktop ? 'tutorial-treasure-map-btn' : 'tutorial-home-btn-move'
 
   // PC のヘッダーメニュー。ホームと同じ項目の先頭に「ホーム」を足し、今いるスキル（育成の中）を帯の色で示す
   const homeMenu = buildHomeMenu({
     userId,
-    tutorialStep: null,
+    tutorialStep: isDesktop ? tutorialStep : null,
     showRebirthTutorial: false,
     showSurveyGuide: false,
     onSurveyClick: () => {},
@@ -340,11 +342,12 @@ export default function MoveSetting() {
           onDismiss={() => advanceTutorial('home-treasure-map')}
         />
       )}
-      {tutorialStep === 'home-treasure-map' && !isToHomeGuideClosed && (
+      {tutorialStep === 'home-treasure-map' && (
         <SpotlightTutorial
-          targetId="tutorial-home-btn-move"
+          targetId={toNextTutorialTargetId}
           messageKey="moveSettingToHome"
           dimBackground={false}
+          showWindow={!isToHomeGuideClosed}
           showDismiss
           onDismiss={() => setIsToHomeGuideClosed(true)}
         />

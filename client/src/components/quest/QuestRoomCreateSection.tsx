@@ -27,6 +27,12 @@ type QuestRoomCreateSectionProps = {
   onModeChange: (mode: CreateQuestRoomRequest['mode']) => void
   onRestrictionsChange: (value: string, nextAllowedPlayerIds: string[]) => void
   onCreateRoom: () => void | Promise<void>
+  // 「募集開始」ボタンの id（チュートリアルで指すとき）
+  createButtonId?: string
+  // 先頭のステージの「ソロ」ボタンの id（チュートリアルで指すとき）
+  firstStageSoloButtonId?: string
+  // ステージのカードで「ソロ」「マルチ」を押したとき
+  onStageModeSelect?: (stageId: number, mode: CreateQuestRoomRequest['mode']) => void
   // 1 ページに出すステージの数と、横に並べる列の数（PC は 2 列で多めに出す）
   stagePageSize?: number
   stageColumns?: number
@@ -76,6 +82,9 @@ export default function QuestRoomCreateSection({
   onModeChange,
   onRestrictionsChange,
   onCreateRoom,
+  createButtonId,
+  firstStageSoloButtonId,
+  onStageModeSelect,
   stagePageSize = 3,
   stageColumns = 1,
   compactCards = false,
@@ -86,6 +95,7 @@ export default function QuestRoomCreateSection({
   const handleStageModeSelect = (stageId: number, nextMode: CreateQuestRoomRequest['mode']) => {
     onStageChange(stageId)
     onModeChange(nextMode)
+    onStageModeSelect?.(stageId, nextMode)
   }
 
   const stagePageCount = Math.max(1, Math.ceil(activeStages.length / stagePageSize))
@@ -122,6 +132,7 @@ export default function QuestRoomCreateSection({
             selectedMode={mode}
             onSelect={handleStageModeSelect}
             compact={compactCards}
+            soloButtonId={stage.stageId === activeStages[0]?.stageId ? firstStageSoloButtonId : undefined}
           />
         ))}
       </Box>
@@ -179,6 +190,7 @@ export default function QuestRoomCreateSection({
           {locale.editRestrictions}
         </Button>
         <Button
+          id={createButtonId}
           variant="contained"
           onClick={() => void onCreateRoom()}
           disabled={isCreateDisabled}

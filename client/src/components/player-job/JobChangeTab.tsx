@@ -25,6 +25,8 @@ interface JobChangeTabProps {
   attachToTabs: boolean
   // 転職ボタンの id（チュートリアルで指すとき）
   changeButtonId?: string
+  // 転職先を選ぶ欄の id（チュートリアルで枠を付けるとき）
+  selectAreaId?: string
 }
 
 type ActorState = 'current' | 'open' | 'locked'
@@ -36,6 +38,7 @@ export default function JobChangeTab({
   isWide,
   attachToTabs,
   changeButtonId,
+  selectAreaId,
 }: JobChangeTabProps) {
   const baseJobs = BASE_JOB_ORDER.map((code) => (player.jobProfiles ?? []).find((job) => job.code === code)).filter(
     (job): job is PlayerJob => job != null,
@@ -85,6 +88,7 @@ export default function JobChangeTab({
         <Box sx={{ minHeight: 0 }}>
           <GamePanel hideBand aria-label={locale.jobListTitle} disablePadding {...panelProps}>
             <Box
+              id={selectAreaId}
               role="group"
               aria-label={locale.jobSelectLabel}
               sx={{
@@ -182,10 +186,12 @@ export default function JobChangeTab({
           {selectedJob ? <Cursor sx={{ top: 12, fontSize: font.xxxl }} /> : null}
         </Box>
         <Box
+          id={selectAreaId}
           role="group"
           aria-label={locale.jobSelectLabel}
           sx={{
             display: 'flex',
+            alignItems: 'flex-start',
             justifyContent: 'space-between',
             px: 2,
             pt: 2,
@@ -197,57 +203,72 @@ export default function JobChangeTab({
             const state = stateOf(job)
             const isSelected = selectedJob?.code === job.code
             return (
-              <ButtonBase
-                key={job.code}
-                aria-label={job.displayName}
-                aria-pressed={isSelected}
-                disabled={state !== 'open'}
-                onClick={() => setSelectedCode(job.code)}
-                sx={{
-                  position: 'relative',
-                  width: 58,
-                  height: 58,
-                  borderRadius: '8px',
-                  border: isSelected ? `3px solid ${colors.plateGold}` : `2px solid ${colors.divider}`,
-                  boxShadow: isSelected ? `0 0 0 2px ${colors.bandDark}` : 'none',
-                  backgroundColor: colors.soft,
-                }}
-              >
-                <Box sx={{ width: '100%', height: '100%', borderRadius: '6px', overflow: 'hidden' }}>
-                  <Box
-                    component="img"
-                    src={resolveJobBustAssetPath(job.code) ?? ''}
-                    alt=""
-                    sx={{
-                      width: '100%',
-                      height: '170%',
-                      objectFit: 'cover',
-                      objectPosition: 'top',
-                      display: 'block',
-                      filter: state === 'locked' ? 'brightness(0) opacity(0.5)' : 'none',
-                    }}
-                  />
-                </Box>
-                {state === 'current' ? (
-                  <Box
-                    component="span"
-                    sx={{
-                      position: 'absolute',
-                      left: '50%',
-                      bottom: -9,
-                      transform: 'translateX(-50%)',
-                      fontSize: font.xxs,
-                      color: palette.white,
-                      backgroundColor: colors.bandDark,
-                      borderRadius: '4px',
-                      px: 0.75,
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {locale.currentBadge}
+              // 顔だけでは職業が分からないので、下に職業名を出す
+              <Box key={job.code} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
+                <ButtonBase
+                  aria-label={job.displayName}
+                  aria-pressed={isSelected}
+                  disabled={state !== 'open'}
+                  onClick={() => setSelectedCode(job.code)}
+                  sx={{
+                    position: 'relative',
+                    width: 58,
+                    height: 58,
+                    borderRadius: '8px',
+                    border: isSelected ? `3px solid ${colors.plateGold}` : `2px solid ${colors.divider}`,
+                    boxShadow: isSelected ? `0 0 0 2px ${colors.bandDark}` : 'none',
+                    backgroundColor: colors.soft,
+                  }}
+                >
+                  <Box sx={{ width: '100%', height: '100%', borderRadius: '6px', overflow: 'hidden' }}>
+                    <Box
+                      component="img"
+                      src={resolveJobBustAssetPath(job.code) ?? ''}
+                      alt=""
+                      sx={{
+                        width: '100%',
+                        height: '170%',
+                        objectFit: 'cover',
+                        objectPosition: 'top',
+                        display: 'block',
+                        filter: state === 'locked' ? 'brightness(0) opacity(0.5)' : 'none',
+                      }}
+                    />
                   </Box>
-                ) : null}
-              </ButtonBase>
+                  {state === 'current' ? (
+                    <Box
+                      component="span"
+                      sx={{
+                        position: 'absolute',
+                        left: '50%',
+                        bottom: -9,
+                        transform: 'translateX(-50%)',
+                        fontSize: font.xxs,
+                        color: palette.white,
+                        backgroundColor: colors.bandDark,
+                        borderRadius: '4px',
+                        px: 0.75,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {locale.currentBadge}
+                    </Box>
+                  ) : null}
+                </ButtonBase>
+                <Typography
+                  component="span"
+                  aria-hidden
+                  sx={{
+                    fontSize: font.xs,
+                    fontWeight: isSelected ? 700 : 400,
+                    color: colors.text,
+                    whiteSpace: 'nowrap',
+                    lineHeight: 1.2,
+                  }}
+                >
+                  {job.displayName}
+                </Typography>
+              </Box>
             )
           })}
         </Box>

@@ -4,6 +4,7 @@ import HomeNavIconButton from '@/components/common/HomeNavIconButton'
 import { outerPagePaperSx } from '@/constants/styles'
 import { resolveCharacterAssetPath } from '@/lib/assets'
 import { PLAYER_IMAGE_OPTIONS } from '@/lib/playerImages'
+import { savePlayerSettingDraft } from '@/lib/playerSettingDraft'
 import locale from '../../locale/player-image-list/PlayerImageList.json'
 import { palette, withAlpha } from '@/theme/tokens'
 
@@ -41,14 +42,21 @@ export default function PlayerImageList() {
             }}
           >
             {PLAYER_IMAGE_OPTIONS.map((option) => (
+              // 押した画像の番号を入力に入れた状態で設定画面へ戻る（保存は設定画面で行う）
               <Paper
                 key={option.imageNo}
+                component={Link}
+                to="/player-setting"
+                onClick={() => savePlayerSettingDraft({ imageNo: String(option.imageNo) })}
                 variant="outlined"
                 sx={{
                   p: 1.5,
                   borderRadius: 3,
                   display: 'grid',
                   gap: 1,
+                  color: 'inherit',
+                  textDecoration: 'none',
+                  cursor: 'pointer',
                 }}
               >
                 <Typography variant="subtitle2">
