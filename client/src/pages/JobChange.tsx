@@ -43,8 +43,10 @@ export default function JobChange() {
   const { mutate: mutateCache } = useSWRConfig()
   const [isSubmittingJobValue, setIsSubmittingJobValue] = useState<number | null>(null)
   const [tabIndex, setTabIndex] = useState(0)
-  // 「OK」で閉じた転職の案内。閉じたあとも転職先の欄と転職ボタンは枠と矢印で示し続ける
+  // 「OK」で閉じた転職の案内。閉じたあとも押す場所は照らし続ける
   const [isSelectGuideClosed, setIsSelectGuideClosed] = useState(false)
+  // 転職の案内中に転職先を押したか。押すまでは選ぶ欄を、押したあとは転職ボタンを指す
+  const [hasPickedJob, setHasPickedJob] = useState(false)
 
   useEffect(() => {
     if (!userId) {
@@ -309,6 +311,11 @@ export default function JobChange() {
             attachToTabs={!isDesktop}
             changeButtonId={tutorialStep === 'job-change-select' ? 'tutorial-job-change-submit' : undefined}
             selectAreaId={tutorialStep === 'job-change-select' ? 'tutorial-job-change-select-area' : undefined}
+            selectPointerId={
+              isWide && tutorialStep === 'job-change-select' ? 'tutorial-job-change-select-pointer' : undefined
+            }
+            jobListId={tutorialStep === 'job-change-select' ? 'tutorial-job-change-list' : undefined}
+            onJobSelect={() => setHasPickedJob(true)}
           />
         ) : (
           <JobRoadmapTab
@@ -332,11 +339,17 @@ export default function JobChange() {
       )}
       {tutorialStep === 'job-change-select' && (
         <SpotlightTutorial
-          targetId="tutorial-job-change-select-area"
-          pointerTargetId="tutorial-job-change-submit"
+          // 選んだあとも選び直せるように、選ぶ欄とボタンをまとめて照らす
+          targetId={hasPickedJob ? 'tutorial-job-change-list' : 'tutorial-job-change-select-area'}
+          pointerTargetId={
+            hasPickedJob
+              ? 'tutorial-job-change-submit'
+              : isWide
+                ? 'tutorial-job-change-select-pointer'
+                : 'tutorial-job-change-select-area'
+          }
           messageKey="jobChangeSelect"
-          dimBackground={false}
-          showWindow={!isSelectGuideClosed}
+          showWindow={!isSelectGuideClosed && !hasPickedJob}
           showDismiss
           onDismiss={() => setIsSelectGuideClosed(true)}
         />
