@@ -353,7 +353,16 @@ function StageActor({
           component="img"
           src={resolveJobBustAssetPath(job.code) ?? ''}
           alt=""
-          sx={{ position: 'relative', zIndex: isSelected ? 2 : 1, height: '100%', width: 'auto', flex: 'none', filter }}
+          sx={{
+            position: 'relative',
+            zIndex: isSelected ? 2 : 1,
+            height: '100%',
+            width: 'auto',
+            flex: 'none',
+            // 絵は隣の人の枠まではみ出すので、隣の人へのクリックを横取りしないようにする
+            pointerEvents: 'none',
+            filter,
+          }}
         />
         <Box
           component="span"
