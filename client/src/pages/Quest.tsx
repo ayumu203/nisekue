@@ -36,7 +36,7 @@ import { getTutorialStep, setTutorialStep, type TutorialStep } from '@/lib/tutor
 import QuestRoomCreateSection from '@/components/quest/QuestRoomCreateSection'
 import QuestRoomLobbySection from '@/components/quest/QuestRoomLobbySection'
 import QuestMultiRoomList from '@/components/quest/QuestMultiRoomList'
-import QuestBattleStatusPanel from '@/components/quest/QuestBattleStatusPanel'
+import QuestBattleStatusPanel, { type QuestBattleTutorialPhase } from '@/components/quest/QuestBattleStatusPanel'
 import QuestLastTurnResultsPanel from '@/components/quest/QuestLastTurnResultsPanel'
 import QuestRunResultPanel from '@/components/quest/QuestRunResultPanel'
 import HomeHeaderMenu from '@/components/home/HomeHeaderMenu'
@@ -148,8 +148,10 @@ export default function Quest() {
     }
   }, [tutorialUserId])
 
-  // バトル中の案内を「OK」で閉じたか。閉じたあとは自由に遊べるように出さない
-  const [isBattleGuideClosed, setIsBattleGuideClosed] = useState(false)
+  // 募集の案内で先頭のステージの「ソロ」を押したか。押したあとは「募集開始」を指す
+  const [isTutorialSoloPicked, setIsTutorialSoloPicked] = useState(false)
+  // バトルの案内の段階（攻撃 → スキル）。両方を終えたら null にして、自由に遊べるように出さない
+  const [battleTutorialPhase, setBattleTutorialPhase] = useState<QuestBattleTutorialPhase | null>('attack')
 
   function advanceTutorial(next: Parameters<typeof setTutorialStep>[1]): void {
     if (!tutorialUserId) {
@@ -1023,6 +1025,14 @@ export default function Quest() {
         },
         session.access_token,
       )
+      if (tutorialStep === 'quest-battle') {
+        if (battleTutorialPhase === 'attack' && selectedActionKind === 'NormalAttack') {
+          // 使える技がなければスキルの案内は出さない
+          setBattleTutorialPhase(availableMoves.length > 0 ? 'skill' : null)
+        } else if (battleTutorialPhase === 'skill' && selectedActionKind === 'UseMove') {
+          setBattleTutorialPhase(null)
+        }
+      }
       await mutateRun()
     } catch (error) {
       notify.error(error instanceof Error ? error.message : locale.commandSubmitFailed)
@@ -1256,6 +1266,10 @@ export default function Quest() {
         onRestrictionsChange={handleRestrictionsChange}
         onCreateRoom={handleCreateRoom}
         createButtonId={tutorialStep === 'quest-solo' ? 'tutorial-quest-create-btn' : undefined}
+        firstStageSoloButtonId={tutorialStep === 'quest-solo' ? 'tutorial-quest-solo-btn' : undefined}
+        onStageModeSelect={(stageId, nextMode) =>
+          setIsTutorialSoloPicked(nextMode === 'Solo' && stageId === activeStages[0]?.stageId)
+        }
         // PC は画面の高さに入るだけのステージを 1 ページに出す
         // スマホは上に背景と敵、下の白地に名前とボタンを置いたカードを 1 列に並べる
         stagePageSize={isWide ? desktopStagePageSize : 3}
@@ -1381,7 +1395,7 @@ export default function Quest() {
                   onTargetRowChange={setSelectedTargetRow}
                   onTargetColumnChange={setSelectedTargetColumn}
                   onSubmitCommand={handleSubmitCommand}
-                  submitButtonId={tutorialStep === 'quest-battle' ? 'tutorial-quest-submit-btn' : undefined}
+                  tutorialPhase={tutorialStep === 'quest-battle' ? battleTutorialPhase : null}
                   locale={locale}
                 />
               </GamePanel>,
@@ -1466,19 +1480,13 @@ export default function Quest() {
         <SpotlightTutorial messageKey="questInfo" showDismiss onDismiss={() => advanceTutorial('quest-solo')} />
       )}
       {tutorialStep === 'quest-solo' && (
-        <SpotlightTutorial targetId="tutorial-quest-create-btn" messageKey="questSolo" dimBackground={false} />
+        <SpotlightTutorial
+          targetId={isTutorialSoloPicked ? 'tutorial-quest-create-btn' : 'tutorial-quest-solo-btn'}
+          messageKey="questSolo"
+        />
       )}
       {tutorialStep === 'quest-start' && (
         <SpotlightTutorial targetId="tutorial-quest-start-btn" messageKey="questStart" />
-      )}
-      {tutorialStep === 'quest-battle' && !isBattleGuideClosed && (
-        <SpotlightTutorial
-          targetId="tutorial-quest-submit-btn"
-          messageKey="questBattle"
-          dimBackground={false}
-          showDismiss
-          onDismiss={() => setIsBattleGuideClosed(true)}
-        />
       )}
       {tutorialStep === 'quest-result' && (
         <SpotlightTutorial messageKey="questResult" showDismiss onDismiss={() => advanceTutorial('quest-to-home')} />

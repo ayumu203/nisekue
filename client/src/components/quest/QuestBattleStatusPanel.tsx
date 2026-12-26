@@ -11,6 +11,7 @@ import {
   LinearProgress,
   MenuItem,
   Paper,
+  Portal,
   Select,
   Stack,
   Typography,
@@ -19,6 +20,7 @@ import type { SelectChangeEvent } from '@mui/material/Select'
 import { useRef, useState } from 'react'
 import useSWR from 'swr'
 import { getQuestMoveVisualEffects } from '@/api/quest'
+import SpotlightTutorial from '@/components/common/SpotlightTutorial'
 import { useAuth } from '@/contexts/useAuth'
 import QuestMoveEffectOverlay from '@/components/quest/QuestMoveEffectOverlay'
 import QuestMoveScreenEffect from '@/components/quest/QuestMoveScreenEffect'
@@ -48,6 +50,9 @@ type AvailableMove = {
   attackRange: MoveAttackRange | null
 }
 
+// バトルの案内の段階（攻撃 → スキル）
+export type QuestBattleTutorialPhase = 'attack' | 'skill'
+
 type QuestBattleStatusPanelProps = {
   run: QuestRunDetailResponse
   battlefieldImagePath: string | null
@@ -66,8 +71,8 @@ type QuestBattleStatusPanelProps = {
   onTargetRowChange: (row: BattleRow | '') => void
   onTargetColumnChange: (column: BattleColumn | '') => void
   onSubmitCommand: () => void | Promise<void>
-  // 「決定」ボタンの id（チュートリアルで指すとき）
-  submitButtonId?: string
+  // バトルの案内を出す段階（出さないときは null）
+  tutorialPhase?: QuestBattleTutorialPhase | null
   locale: {
     runStatus: Record<'InProgress' | 'Succeeded' | 'Failed' | 'Aborted', string>
     waitingParticipantsLabel: string
@@ -142,6 +147,14 @@ const battleRowScale: Record<BattleRow, number> = {
   Middle: 0.92,
   Back: 0.85,
 }
+
+// チュートリアルで指すボタンの id
+const tutorialTargetIds = {
+  attack: 'tutorial-quest-attack-btn',
+  skill: 'tutorial-quest-skill-btn',
+  moveSelect: 'tutorial-quest-move-select',
+  submit: 'tutorial-quest-submit-btn',
+} as const
 
 const battleRowOrder: BattleRow[] = ['Front', 'Middle', 'Back']
 const battleColumnOrder: BattleColumn[] = ['Left', 'Right']
@@ -497,7 +510,7 @@ export default function QuestBattleStatusPanel({
   onTargetRowChange,
   onTargetColumnChange,
   onSubmitCommand,
-  submitButtonId,
+  tutorialPhase = null,
   locale,
 }: QuestBattleStatusPanelProps) {
   // 技エフェクトの時間・大きさ・技ごとの定義（マスタデータのスプレッドシート由来）。取れなければエフェクトは出さない
@@ -544,6 +557,9 @@ export default function QuestBattleStatusPanel({
     : isEndlessCheckpointFloor
       ? [{ value: 'Escape', label: locale.actionKinds.EndlessFinish }]
       : []
+  // 「攻撃」は最初から選ばれているので、案内では一度押したかどうかで次の「決定」へ進める
+  const [hasPressedAttack, setHasPressedAttack] = useState(false)
+  const [isMoveSelectOpen, setIsMoveSelectOpen] = useState(false)
   // 終了ダイアログを開く前の選択。キャンセル時にこの選択へ戻す。
   const actionKindBeforeFinishDialogRef = useRef<QuestActionKind>(selectedActionKind)
   // 確認ダイアログの開閉は専用 state を持たず選択状態から派生させる。こうすると SignalR 更新で
@@ -561,6 +577,10 @@ export default function QuestBattleStatusPanel({
   )
   // 「終了」はランを確定終了する不可逆操作。チェックポイント階では選択即確認ダイアログを挟む。
   const handleActionButtonClick = (actionKind: QuestActionKind) => {
+    if (actionKind === 'NormalAttack') {
+      setHasPressedAttack(true)
+    }
+
     if (run.floor.isEndless && actionKind === 'Escape') {
       // 'Escape' を選択すると派生値 isEndlessFinishConfirmOpen が真になり確認ダイアログが開く。
       actionKindBeforeFinishDialogRef.current = selectedActionKind
@@ -696,11 +716,32 @@ export default function QuestBattleStatusPanel({
     onMoveChange(nextValue === '' ? '' : Number(nextValue))
   }
 
+  // 案内で次に押す場所。行動を選べないとき・技エフェクトを流しているとき・技の一覧を開いているときは出さない
+  const tutorialTargetId =
+    tutorialPhase == null || !canSubmitCurrentTurn || isCommandSubmitting || isMoveEffectPlaying || isMoveSelectOpen
+      ? null
+      : tutorialPhase === 'attack'
+        ? hasPressedAttack && selectedActionKind === 'NormalAttack'
+          ? tutorialTargetIds.submit
+          : tutorialTargetIds.attack
+        : selectedActionKind !== 'UseMove'
+          ? tutorialTargetIds.skill
+          : selectedMove == null
+            ? tutorialTargetIds.moveSelect
+            : tutorialTargetIds.submit
+
   const commandControls = (
     <>
       {actionOptions.map((option) => (
         <Button
           key={option.value}
+          id={
+            option.value === 'NormalAttack'
+              ? tutorialTargetIds.attack
+              : option.value === 'UseMove'
+                ? tutorialTargetIds.skill
+                : undefined
+          }
           variant="contained"
           disableRipple
           onClick={() => handleActionButtonClick(option.value)}
@@ -731,11 +772,16 @@ export default function QuestBattleStatusPanel({
       <Box aria-hidden="true" sx={{ display: { xs: 'block', sm: 'none' }, flexBasis: '100%', height: 0 }} />
 
       {selectedActionKind === 'UseMove' ? (
-        <FormControl sx={{ minWidth: { xs: 116, sm: 180 }, ml: { sm: 'auto' }, ...greenOutlinedInputSx }}>
+        <FormControl
+          id={tutorialTargetIds.moveSelect}
+          sx={{ minWidth: { xs: 116, sm: 180 }, ml: { sm: 'auto' }, ...greenOutlinedInputSx }}
+        >
           <Select
             displayEmpty
             value={selectedMoveId === '' ? '' : String(selectedMoveId)}
             onChange={handleMoveChange}
+            onOpen={() => setIsMoveSelectOpen(true)}
+            onClose={() => setIsMoveSelectOpen(false)}
             size="small"
             sx={{ backgroundColor: palette.cream }}
           >
@@ -750,7 +796,7 @@ export default function QuestBattleStatusPanel({
       ) : null}
 
       <Button
-        id={submitButtonId}
+        id={tutorialTargetIds.submit}
         variant="contained"
         onClick={() => void onSubmitCommand()}
         disabled={isCommandSubmitting || !canSubmitCurrentTurn}
@@ -1021,6 +1067,15 @@ export default function QuestBattleStatusPanel({
           </Box>
         </Box>
       </Stack>
+
+      {tutorialTargetId ? (
+        <Portal>
+          <SpotlightTutorial
+            targetId={tutorialTargetId}
+            messageKey={tutorialPhase === 'attack' ? 'questBattleAttack' : 'questBattleSkill'}
+          />
+        </Portal>
+      ) : null}
 
       <Dialog open={isEndlessFinishConfirmOpen} onClose={handleEndlessFinishCancel}>
         <DialogTitle>{locale.endlessCheckpoint.confirmTitle}</DialogTitle>
