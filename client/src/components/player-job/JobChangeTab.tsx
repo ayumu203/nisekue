@@ -25,8 +25,14 @@ interface JobChangeTabProps {
   attachToTabs: boolean
   // 転職ボタンの id（チュートリアルで指すとき）
   changeButtonId?: string
-  // 転職先を選ぶ欄の id（チュートリアルで枠を付けるとき）
+  // 転職先を選ぶ欄の id（チュートリアルで照らすとき）
   selectAreaId?: string
+  // 転職先を選ぶ欄のうち、矢印で指す所の id（チュートリアルで指すとき）
+  selectPointerId?: string
+  // 選ぶ欄と転職ボタンを合わせた箱の id（チュートリアルで照らすとき）
+  jobListId?: string
+  // 転職先を押したとき
+  onJobSelect?: () => void
 }
 
 type ActorState = 'current' | 'open' | 'locked'
@@ -39,6 +45,9 @@ export default function JobChangeTab({
   attachToTabs,
   changeButtonId,
   selectAreaId,
+  selectPointerId,
+  jobListId,
+  onJobSelect,
 }: JobChangeTabProps) {
   const baseJobs = BASE_JOB_ORDER.map((code) => (player.jobProfiles ?? []).find((job) => job.code === code)).filter(
     (job): job is PlayerJob => job != null,
@@ -55,6 +64,11 @@ export default function JobChangeTab({
   function stateOf(job: PlayerJob): ActorState {
     if (isLocked) return 'locked'
     return job.code === player.job.code ? 'current' : 'open'
+  }
+
+  function selectJob(code: PlayerJobCode): void {
+    setSelectedCode(code)
+    onJobSelect?.()
   }
 
   const footer = isLocked ? (
@@ -85,7 +99,7 @@ export default function JobChangeTab({
             <CurrentJobDetail player={player} isMastered={masteredCodes.has(player.job.code)} />
           </GamePanel>
         </Box>
-        <Box sx={{ minHeight: 0 }}>
+        <Box id={jobListId} sx={{ minHeight: 0 }}>
           <GamePanel hideBand aria-label={locale.jobListTitle} disablePadding {...panelProps}>
             <Box
               id={selectAreaId}
@@ -112,9 +126,17 @@ export default function JobChangeTab({
                   state={stateOf(job)}
                   isSelected={selectedJob?.code === job.code}
                   isMastered={masteredCodes.has(job.code)}
-                  onSelect={() => setSelectedCode(job.code)}
+                  onSelect={() => selectJob(job.code)}
                 />
               ))}
+              {/* 名札の並びの位置。チュートリアルの矢印が名札の列の中央を指す */}
+              {selectPointerId ? (
+                <Box
+                  id={selectPointerId}
+                  aria-hidden
+                  sx={{ position: 'absolute', left: 0, right: 0, bottom: 44, height: 48, pointerEvents: 'none' }}
+                />
+              ) : null}
             </Box>
             {footer}
           </GamePanel>
@@ -140,140 +162,142 @@ export default function JobChangeTab({
       >
         <CurrentJobCompact player={player} isMastered={masteredCodes.has(player.job.code)} />
       </GamePanel>
-      <GamePanel hideBand aria-label={locale.jobListTitle} fillHeight={false} disablePadding {...panelProps}>
-        <Box
-          sx={{
-            ...stageBackgroundSx,
-            position: 'relative',
-            height: 300,
-            overflow: 'hidden',
-            borderBottom: `4px solid ${colors.gold}`,
-          }}
-        >
-          {[leftJob, rightJob].map((job, index) =>
-            job ? (
-              <Box
-                key={job.code}
-                component="img"
-                src={resolveJobBustAssetPath(job.code) ?? ''}
-                alt=""
-                aria-hidden
-                sx={{
-                  position: 'absolute',
-                  bottom: 0,
-                  [index === 0 ? 'left' : 'right']: -60,
-                  height: 200,
-                  filter: isLocked ? 'brightness(0) opacity(0.5)' : 'saturate(0.85) brightness(0.85)',
-                }}
-              />
-            ) : null,
-          )}
-          {shownJob ? (
-            <Box
-              component="img"
-              src={resolveJobBustAssetPath(shownJob.code) ?? ''}
-              alt={shownJob.displayName}
-              sx={{
-                position: 'absolute',
-                left: '50%',
-                bottom: 0,
-                height: 260,
-                transform: 'translateX(-50%)',
-                filter: isLocked ? 'brightness(0) opacity(0.5)' : 'none',
-              }}
-            />
-          ) : null}
-          {selectedJob ? <Cursor sx={{ top: 12, fontSize: font.xxxl }} /> : null}
-        </Box>
-        <Box
-          id={selectAreaId}
-          role="group"
-          aria-label={locale.jobSelectLabel}
-          sx={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            px: 2,
-            pt: 2,
-            pb: 2,
-            borderBottom: `1px dotted ${colors.divider}`,
-          }}
-        >
-          {baseJobs.map((job) => {
-            const state = stateOf(job)
-            const isSelected = selectedJob?.code === job.code
-            return (
-              // 顔だけでは職業が分からないので、下に職業名を出す
-              <Box key={job.code} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
-                <ButtonBase
-                  aria-label={job.displayName}
-                  aria-pressed={isSelected}
-                  disabled={state !== 'open'}
-                  onClick={() => setSelectedCode(job.code)}
-                  sx={{
-                    position: 'relative',
-                    width: 58,
-                    height: 58,
-                    borderRadius: '8px',
-                    border: isSelected ? `3px solid ${colors.plateGold}` : `2px solid ${colors.divider}`,
-                    boxShadow: isSelected ? `0 0 0 2px ${colors.bandDark}` : 'none',
-                    backgroundColor: colors.soft,
-                  }}
-                >
-                  <Box sx={{ width: '100%', height: '100%', borderRadius: '6px', overflow: 'hidden' }}>
-                    <Box
-                      component="img"
-                      src={resolveJobBustAssetPath(job.code) ?? ''}
-                      alt=""
-                      sx={{
-                        width: '100%',
-                        height: '170%',
-                        objectFit: 'cover',
-                        objectPosition: 'top',
-                        display: 'block',
-                        filter: state === 'locked' ? 'brightness(0) opacity(0.5)' : 'none',
-                      }}
-                    />
-                  </Box>
-                  {state === 'current' ? (
-                    <Box
-                      component="span"
-                      sx={{
-                        position: 'absolute',
-                        left: '50%',
-                        bottom: -9,
-                        transform: 'translateX(-50%)',
-                        fontSize: font.xxs,
-                        color: palette.white,
-                        backgroundColor: colors.bandDark,
-                        borderRadius: '4px',
-                        px: 0.75,
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {locale.currentBadge}
-                    </Box>
-                  ) : null}
-                </ButtonBase>
-                <Typography
-                  component="span"
+      <Box id={jobListId}>
+        <GamePanel hideBand aria-label={locale.jobListTitle} fillHeight={false} disablePadding {...panelProps}>
+          <Box
+            sx={{
+              ...stageBackgroundSx,
+              position: 'relative',
+              height: 300,
+              overflow: 'hidden',
+              borderBottom: `4px solid ${colors.gold}`,
+            }}
+          >
+            {[leftJob, rightJob].map((job, index) =>
+              job ? (
+                <Box
+                  key={job.code}
+                  component="img"
+                  src={resolveJobBustAssetPath(job.code) ?? ''}
+                  alt=""
                   aria-hidden
                   sx={{
-                    fontSize: font.xs,
-                    fontWeight: isSelected ? 700 : 400,
-                    color: colors.text,
-                    whiteSpace: 'nowrap',
-                    lineHeight: 1.2,
+                    position: 'absolute',
+                    bottom: 0,
+                    [index === 0 ? 'left' : 'right']: -60,
+                    height: 200,
+                    filter: isLocked ? 'brightness(0) opacity(0.5)' : 'saturate(0.85) brightness(0.85)',
                   }}
-                >
-                  {job.displayName}
-                </Typography>
-              </Box>
-            )
-          })}
-        </Box>
-        {footer}
-      </GamePanel>
+                />
+              ) : null,
+            )}
+            {shownJob ? (
+              <Box
+                component="img"
+                src={resolveJobBustAssetPath(shownJob.code) ?? ''}
+                alt={shownJob.displayName}
+                sx={{
+                  position: 'absolute',
+                  left: '50%',
+                  bottom: 0,
+                  height: 260,
+                  transform: 'translateX(-50%)',
+                  filter: isLocked ? 'brightness(0) opacity(0.5)' : 'none',
+                }}
+              />
+            ) : null}
+            {selectedJob ? <Cursor sx={{ top: 12, fontSize: font.xxxl }} /> : null}
+          </Box>
+          <Box
+            id={selectAreaId}
+            role="group"
+            aria-label={locale.jobSelectLabel}
+            sx={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              justifyContent: 'space-between',
+              px: 2,
+              pt: 2,
+              pb: 2,
+              borderBottom: `1px dotted ${colors.divider}`,
+            }}
+          >
+            {baseJobs.map((job) => {
+              const state = stateOf(job)
+              const isSelected = selectedJob?.code === job.code
+              return (
+                // 顔だけでは職業が分からないので、下に職業名を出す
+                <Box key={job.code} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
+                  <ButtonBase
+                    aria-label={job.displayName}
+                    aria-pressed={isSelected}
+                    disabled={state !== 'open'}
+                    onClick={() => selectJob(job.code)}
+                    sx={{
+                      position: 'relative',
+                      width: 58,
+                      height: 58,
+                      borderRadius: '8px',
+                      border: isSelected ? `3px solid ${colors.plateGold}` : `2px solid ${colors.divider}`,
+                      boxShadow: isSelected ? `0 0 0 2px ${colors.bandDark}` : 'none',
+                      backgroundColor: colors.soft,
+                    }}
+                  >
+                    <Box sx={{ width: '100%', height: '100%', borderRadius: '6px', overflow: 'hidden' }}>
+                      <Box
+                        component="img"
+                        src={resolveJobBustAssetPath(job.code) ?? ''}
+                        alt=""
+                        sx={{
+                          width: '100%',
+                          height: '170%',
+                          objectFit: 'cover',
+                          objectPosition: 'top',
+                          display: 'block',
+                          filter: state === 'locked' ? 'brightness(0) opacity(0.5)' : 'none',
+                        }}
+                      />
+                    </Box>
+                    {state === 'current' ? (
+                      <Box
+                        component="span"
+                        sx={{
+                          position: 'absolute',
+                          left: '50%',
+                          bottom: -9,
+                          transform: 'translateX(-50%)',
+                          fontSize: font.xxs,
+                          color: palette.white,
+                          backgroundColor: colors.bandDark,
+                          borderRadius: '4px',
+                          px: 0.75,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {locale.currentBadge}
+                      </Box>
+                    ) : null}
+                  </ButtonBase>
+                  <Typography
+                    component="span"
+                    aria-hidden
+                    sx={{
+                      fontSize: font.xs,
+                      fontWeight: isSelected ? 700 : 400,
+                      color: colors.text,
+                      whiteSpace: 'nowrap',
+                      lineHeight: 1.2,
+                    }}
+                  >
+                    {job.displayName}
+                  </Typography>
+                </Box>
+              )
+            })}
+          </Box>
+          {footer}
+        </GamePanel>
+      </Box>
     </Box>
   )
 }
@@ -353,7 +377,16 @@ function StageActor({
           component="img"
           src={resolveJobBustAssetPath(job.code) ?? ''}
           alt=""
-          sx={{ position: 'relative', zIndex: isSelected ? 2 : 1, height: '100%', width: 'auto', flex: 'none', filter }}
+          sx={{
+            position: 'relative',
+            zIndex: isSelected ? 2 : 1,
+            height: '100%',
+            width: 'auto',
+            flex: 'none',
+            // 絵は隣の人の枠まではみ出すので、隣の人へのクリックを横取りしないようにする
+            pointerEvents: 'none',
+            filter,
+          }}
         />
         <Box
           component="span"
