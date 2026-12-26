@@ -20,6 +20,9 @@ import Threads from '@/pages/Threads'
 import ThreadDetail from '@/pages/ThreadDetail'
 import Ranking from '@/pages/Ranking'
 import Debug from '@/pages/Debug'
+import NotFound from '@/pages/NotFound'
+import Privacy from '@/pages/Privacy'
+import Terms from '@/pages/Terms'
 import { useAuth } from '@/contexts/useAuth'
 import { useMobileScrollToRef } from '@/hooks/useMobileScrollToRef'
 import { usePlayerPresence } from '@/hooks/usePlayerPresence'
@@ -65,7 +68,9 @@ function App() {
         <Route path="/rebirth" element={user ? <Rebirth /> : <Navigate to="/auth" replace />} />
         <Route path="/debug" element={user ? <Debug /> : <Navigate to="/auth" replace />} />
         <Route path="/thanks" element={<Thanks />} />
-        <Route path="*" element={<Navigate to={user ? '/' : '/auth'} replace />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </div>
   )
