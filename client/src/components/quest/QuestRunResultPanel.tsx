@@ -1,17 +1,28 @@
 import KeyboardArrowDownRoundedIcon from '@mui/icons-material/KeyboardArrowDownRounded'
 import { Box, Button, ButtonBase, Stack, Typography } from '@mui/material'
-import { useId, useState } from 'react'
-import { softGreenButtonSx } from '@/constants/styles'
+import { useEffect, useId, useState } from 'react'
+import { softGoldButtonSx, softGreenButtonSx } from '@/constants/styles'
 import { resolveCharacterAssetPath, resolvePublicAssetPath } from '@/lib/assets'
 import { resolveEndlessBattlefield } from '@/lib/endless'
 import questRoomLocale from '../../../locale/quest/QuestRoom.json'
 import type { BattleColumn, BattleRow, QuestRunDetailResponse } from '@/schema/quest'
 import { font, palette, withAlpha } from '@/theme/tokens'
 
+// 同じステージへの再挑戦。出せないとき（マルチのオーナー以外など）は null
+export type QuestRunResultRetry = {
+  // クエスト参加のクールダウンの期限（ISO 8601）。null か過去なら押せる
+  cooldownUntil: string | null
+  // 期限を取り直している間は押せなくする（終了直後は前回の期限が残っているため）
+  isCooldownLoading: boolean
+  isSubmitting: boolean
+  onRetry: () => void
+}
+
 type QuestRunResultPanelProps = {
   run: QuestRunDetailResponse
   battlefieldImagePath: string | null
   endlessBestFloor?: number | null
+  retry?: QuestRunResultRetry | null
   onLeaveFinishedRun: () => void
   locale: {
     clearTitle: string
@@ -19,6 +30,8 @@ type QuestRunResultPanelProps = {
     failedTitle: string
     failedSubtitle: string
     leaveFinishedRun: string
+    retryStage: string
+    retryStageCooldown: string
     noImage: string
     rewardTitle: string
     rewardExpLabel: string
@@ -50,16 +63,32 @@ function getLogToneColor(tone: LogTone): string {
   }
 }
 
-// 戦場の背景の上に、黒い帯でタイトルを、その下にパーティを立たせる。下の帯に報酬と「終了」を並べる
+// 戦場の背景の上に、黒い帯でタイトルを、その下にパーティを立たせる。下の帯に報酬と「再挑戦」「終了」を並べる
 export default function QuestRunResultPanel({
   run,
   battlefieldImagePath,
   endlessBestFloor,
+  retry,
   onLeaveFinishedRun,
   locale,
 }: QuestRunResultPanelProps) {
   const [isLogOpen, setIsLogOpen] = useState(false)
   const logId = useId()
+
+  // クールダウン中は「再挑戦」を押せなくし、残り秒数を 1 秒ごとに数え直す
+  const cooldownUntilMs = retry?.cooldownUntil ? new Date(retry.cooldownUntil).getTime() : null
+  const [nowMs, setNowMs] = useState(() => Date.now())
+  const isCoolingDown = cooldownUntilMs != null && cooldownUntilMs > nowMs
+  const cooldownRemainingSeconds = cooldownUntilMs != null ? Math.ceil((cooldownUntilMs - nowMs) / 1000) : 0
+
+  useEffect(() => {
+    if (!isCoolingDown) {
+      return
+    }
+
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [isCoolingDown])
 
   if (run.status !== 'Succeeded' && run.status !== 'Failed') {
     return null
@@ -370,20 +399,46 @@ export default function QuestRunResultPanel({
         ) : (
           <Box sx={{ flex: 1, display: { xs: 'none', md: 'block' } }} />
         )}
-        <Button
-          variant="contained"
-          onClick={onLeaveFinishedRun}
-          sx={{
-            flex: 'none',
-            width: { md: 200 },
-            minHeight: { xs: 48, md: 72 },
-            fontSize: font.xl,
-            fontWeight: 800,
-            ...softGreenButtonSx,
-          }}
-        >
-          {locale.leaveFinishedRun}
-        </Button>
+        {/* スマホは横に並べ、PC は縦に積む */}
+        <Stack direction={{ xs: 'row', md: 'column' }} spacing={1.5} sx={{ flex: 'none', width: { md: 200 } }}>
+          {retry ? (
+            <Button
+              variant="contained"
+              disabled={isCoolingDown || retry.isCooldownLoading || retry.isSubmitting}
+              onClick={retry.onRetry}
+              sx={{
+                flex: { xs: 1, md: 'none' },
+                minHeight: { xs: 48, md: 56 },
+                flexDirection: 'column',
+                lineHeight: 1.2,
+                fontSize: font.xl,
+                fontWeight: 800,
+                ...softGoldButtonSx,
+              }}
+            >
+              {locale.retryStage}
+              {isCoolingDown ? (
+                <Box component="span" sx={{ fontSize: font.sm, fontWeight: 700 }}>
+                  {locale.retryStageCooldown.replace('{{seconds}}', String(cooldownRemainingSeconds))}
+                </Box>
+              ) : null}
+            </Button>
+          ) : null}
+          <Button
+            variant="contained"
+            disabled={retry?.isSubmitting === true}
+            onClick={onLeaveFinishedRun}
+            sx={{
+              flex: { xs: 1, md: 'none' },
+              minHeight: { xs: 48, md: retry ? 56 : 72 },
+              fontSize: font.xl,
+              fontWeight: 800,
+              ...softGreenButtonSx,
+            }}
+          >
+            {locale.leaveFinishedRun}
+          </Button>
+        </Stack>
       </Box>
     </Box>
   )

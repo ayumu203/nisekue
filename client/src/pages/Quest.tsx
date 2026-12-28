@@ -32,16 +32,21 @@ import {
 import { Link } from 'react-router-dom'
 import GamePanel from '@/components/common/GamePanel'
 import SpotlightTutorial from '@/components/common/SpotlightTutorial'
-import { getTutorialStep, setTutorialStep } from '@/lib/tutorial'
+import { getTutorialStep, setTutorialStep, type TutorialStep } from '@/lib/tutorial'
 import QuestRoomCreateSection from '@/components/quest/QuestRoomCreateSection'
 import QuestRoomLobbySection from '@/components/quest/QuestRoomLobbySection'
 import QuestMultiRoomList from '@/components/quest/QuestMultiRoomList'
-import QuestBattleStatusPanel from '@/components/quest/QuestBattleStatusPanel'
+import QuestBattleStatusPanel, { type QuestBattleTutorialPhase } from '@/components/quest/QuestBattleStatusPanel'
 import QuestLastTurnResultsPanel from '@/components/quest/QuestLastTurnResultsPanel'
 import QuestRunResultPanel from '@/components/quest/QuestRunResultPanel'
 import HomeHeaderMenu from '@/components/home/HomeHeaderMenu'
 import { HomeFilledIcon, HomeIcon } from '@/components/home/HomeIcons'
-import { buildHomeMenu, type HomeMenuGroupKey, type HomeMenuItem } from '@/components/home/homeMenu'
+import {
+  buildHomeMenu,
+  getTutorialOpenGroup,
+  type HomeMenuGroupKey,
+  type HomeMenuItem,
+} from '@/components/home/homeMenu'
 import { useDebugStatus } from '@/hooks/useDebugStatus'
 import { useAuth } from '@/contexts/useAuth'
 import { useNotify } from '@/contexts/useNotify'
@@ -134,13 +139,19 @@ export default function Quest() {
     }
 
     const step = getTutorialStep(tutorialUserId)
-    if (step === 'home-quest') {
+    // ホームから来たときも、PC で訓練場のヘッダーから直接来たときも、クエストの案内から始める
+    if (step === 'home-quest' || step === 'training-quest-guide') {
       setTutorialStep(tutorialUserId, 'quest-info')
       setTutorialStepState('quest-info')
     } else {
       setTutorialStepState(step)
     }
   }, [tutorialUserId])
+
+  // 募集の案内で先頭のステージの「ソロ」を押したか。押したあとは「募集開始」を指す
+  const [isTutorialSoloPicked, setIsTutorialSoloPicked] = useState(false)
+  // バトルの案内の段階（攻撃 → スキル）。両方を終えたら null にして、自由に遊べるように出さない
+  const [battleTutorialPhase, setBattleTutorialPhase] = useState<QuestBattleTutorialPhase | null>('attack')
 
   function advanceTutorial(next: Parameters<typeof setTutorialStep>[1]): void {
     if (!tutorialUserId) {
@@ -182,6 +193,7 @@ export default function Quest() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isStarting, setIsStarting] = useState(false)
   const [isCancellingRoom, setIsCancellingRoom] = useState(false)
+  const [isRetryingStage, setIsRetryingStage] = useState(false)
   const [selectedActionKind, setSelectedActionKind] = useState<QuestActionKind>('NormalAttack')
   const [selectedMoveId, setSelectedMoveId] = useState<number | ''>('')
   const [selectedTargetRow, setSelectedTargetRow] = useState<BattleRow | ''>('')
@@ -210,6 +222,7 @@ export default function Quest() {
     data: player,
     error: playerError,
     isLoading: isPlayerLoading,
+    isValidating: isPlayerValidating,
     mutate: mutatePlayer,
   } = useSWR(playerSWRKey, async () => {
     if (!session?.access_token) {
@@ -1014,6 +1027,14 @@ export default function Quest() {
         },
         session.access_token,
       )
+      if (tutorialStep === 'quest-battle') {
+        if (battleTutorialPhase === 'attack' && selectedActionKind === 'NormalAttack') {
+          // 使える技がなければスキルの案内は出さない
+          setBattleTutorialPhase(availableMoves.length > 0 ? 'skill' : null)
+        } else if (battleTutorialPhase === 'skill' && selectedActionKind === 'UseMove') {
+          setBattleTutorialPhase(null)
+        }
+      }
       await mutateRun()
     } catch (error) {
       notify.error(error instanceof Error ? error.message : locale.commandSubmitFailed)
@@ -1068,6 +1089,14 @@ export default function Quest() {
     }
   }
 
+  function resetBattleInputs(): void {
+    setChatMessage('')
+    setSelectedActionKind('NormalAttack')
+    setSelectedMoveId('')
+    setSelectedTargetRow('')
+    setSelectedTargetColumn('')
+  }
+
   async function handleLeaveFinishedRun(): Promise<void> {
     if (session?.user.id) {
       clearPersistedQuestSession(session.user.id)
@@ -1076,16 +1105,97 @@ export default function Quest() {
     await refreshPlayerStatus()
     setCreatedRoom(null)
     setStartedRun(null)
-    setChatMessage('')
-    setSelectedActionKind('NormalAttack')
-    setSelectedMoveId('')
-    setSelectedTargetRow('')
-    setSelectedTargetColumn('')
+    resetBattleInputs()
+  }
+
+  // 結果画面の「再挑戦」。1 ルーム 1 出撃なので、同じステージ・同じモードで新しいルームを作る。
+  // ソロはそのまま出撃し、マルチ（オーナーのみ）は同じ参加制限で募集を始める。
+  async function handleRetryStage(): Promise<void> {
+    if (!session?.access_token) {
+      notify.error(locale.sessionInfoMissing)
+      return
+    }
+
+    if (!currentRoom || !currentRun) {
+      return
+    }
+
+    const retryMode = currentRoom.mode
+    const stageId = currentRun.stageId
+    setIsRetryingStage(true)
+
+    try {
+      const room = await createQuestRoom(
+        retryMode === 'Multi'
+          ? {
+              stageId,
+              mode: retryMode,
+              minRequiredLevel: currentRoom.restrictions.minRequiredLevel,
+              allowedPlayerIds: currentRoom.restrictions.allowedPlayers.map((allowedPlayer) => allowedPlayer.playerId),
+            }
+          : { stageId, mode: retryMode, minRequiredLevel: null, allowedPlayerIds: [] },
+        session.access_token,
+      )
+
+      // 「終了」で戻ったときも、同じステージとモードを選んだ状態にしておく
+      setSelectedStageId(stageId)
+      setMode(retryMode)
+      setMultiEntryView('create')
+      resetBattleInputs()
+
+      if (retryMode !== 'Solo') {
+        setCreatedRoom(room)
+        setStartedRun(null)
+        return
+      }
+
+      // ソロは作成と開始を続けて行い、募集中の画面を挟まずにバトル画面へ移る
+      try {
+        const run = await startQuestRoom(room.roomId, session.access_token)
+        setCreatedRoom({ ...room, status: 'Closed', closeReason: 'Started', canStart: false })
+        setStartedRun(run)
+      } catch (error) {
+        // 開始だけ失敗したときは、作ったルームの出発待ちの画面に移る（START から開始し直せる）
+        setCreatedRoom(room)
+        setStartedRun(null)
+        notify.error(error instanceof Error ? error.message : locale.startQuestFailed)
+      }
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : locale.createRoomFailed)
+    } finally {
+      setIsRetryingStage(false)
+    }
   }
 
   const showCreateSection = currentRoom == null && currentRun == null && !isRecoveringQuest && hasTriedQuestRecovery
   const showWaitingSection = currentRoom != null && currentRun == null
   const showRunSection = currentRun != null
+
+  // クエストを 1 回遊ぶ案内。画面の状態（ルーム作成・出発待ち・バトル中・結果）に合わせて段階を進める。
+  // 途中で画面を離れて、遊んでいるクエストがないまま戻ってきたときは、ルームの作成からやり直す
+  const questPlayTutorialStep: TutorialStep | null =
+    currentRun?.status === 'Succeeded' || currentRun?.status === 'Failed'
+      ? 'quest-result'
+      : currentRun?.status === 'InProgress'
+        ? 'quest-battle'
+        : showWaitingSection
+          ? 'quest-start'
+          : showCreateSection
+            ? 'quest-solo'
+            : null
+  useEffect(() => {
+    if (!tutorialUserId || !questPlayTutorialStep) {
+      return
+    }
+
+    if (
+      (tutorialStep === 'quest-solo' || tutorialStep === 'quest-start' || tutorialStep === 'quest-battle') &&
+      tutorialStep !== questPlayTutorialStep
+    ) {
+      setTutorialStep(tutorialUserId, questPlayTutorialStep)
+      setTutorialStepState(questPlayTutorialStep)
+    }
+  }, [questPlayTutorialStep, tutorialStep, tutorialUserId])
 
   if (isLoading) {
     return (
@@ -1098,7 +1208,9 @@ export default function Quest() {
     )
   }
 
-  const tutorialHomeButtonId = tutorialStep === 'quest-to-home' ? 'tutorial-home-btn-quest' : undefined
+  // クエストの案内を終えて次へ移る段階。スマホはホームへ戻るボタンを、PC はヘッダーの「育成 > スキル」を指す
+  const tutorialHomeButtonId = !isDesktop && tutorialStep === 'quest-to-home' ? 'tutorial-home-btn-quest' : undefined
+  const toNextTutorialTargetId = isDesktop ? 'tutorial-move-setting-btn' : 'tutorial-home-btn-quest'
   const handleHomeClick = () => {
     if (tutorialStep === 'quest-to-home') {
       advanceTutorial('home-move-setting')
@@ -1108,7 +1220,7 @@ export default function Quest() {
   // PC のヘッダーメニュー。ホームと同じ項目の先頭に「ホーム」を足し、今いるクエストを帯の色で示す
   const homeMenu = buildHomeMenu({
     userId: tutorialUserId,
-    tutorialStep: null,
+    tutorialStep: isDesktop ? tutorialStep : null,
     showRebirthTutorial: false,
     showSurveyGuide: false,
     onSurveyClick: () => {},
@@ -1144,6 +1256,12 @@ export default function Quest() {
   const stageName = currentRunStage?.name ?? currentRoomStage?.name ?? null
   const isRunFinished = currentRun?.status === 'Succeeded' || currentRun?.status === 'Failed'
   const isRunInProgress = currentRun?.status === 'InProgress'
+  // 再挑戦はステージが今も選べるときだけ。マルチはパーティが別々のルームに分かれないよう、オーナーだけに出す
+  const canRetryStage =
+    isRunFinished &&
+    currentRoom != null &&
+    currentRunStage != null &&
+    (currentRoom.mode === 'Solo' || (player != null && currentRoom.ownerPlayerId === player.userId))
 
   // 画面の中身。PC は横に 2 列、スマホは縦に積む
   function renderColumns(main: ReactNode, side: ReactNode, sideWidth: number) {
@@ -1218,6 +1336,11 @@ export default function Quest() {
         onModeChange={setMode}
         onRestrictionsChange={handleRestrictionsChange}
         onCreateRoom={handleCreateRoom}
+        createButtonId={tutorialStep === 'quest-solo' ? 'tutorial-quest-create-btn' : undefined}
+        firstStageSoloButtonId={tutorialStep === 'quest-solo' ? 'tutorial-quest-solo-btn' : undefined}
+        onStageModeSelect={(stageId, nextMode) =>
+          setIsTutorialSoloPicked(nextMode === 'Solo' && stageId === activeStages[0]?.stageId)
+        }
         // PC は画面の高さに入るだけのステージを 1 ページに出す
         // スマホは上に背景と敵、下の白地に名前とボタンを置いたカードを 1 列に並べる
         stagePageSize={isWide ? desktopStagePageSize : 3}
@@ -1262,6 +1385,7 @@ export default function Quest() {
         void handleSaveFormation(nextDrafts)
       }}
       onStartQuest={handleStartQuest}
+      startButtonId={tutorialStep === 'quest-start' ? 'tutorial-quest-start-btn' : undefined}
       onCancelRoom={handleCancelRoom}
       renderLayout={({ info, editor, editorTitle }) =>
         renderColumns(
@@ -1291,6 +1415,16 @@ export default function Quest() {
                   currentRunStage?.battlefieldImagePath ?? currentRoomStage?.battlefieldImagePath ?? null
                 }
                 endlessBestFloor={player?.endlessBestFloor}
+                retry={
+                  canRetryStage
+                    ? {
+                        cooldownUntil: player?.questCooldownUntil ?? null,
+                        isCooldownLoading: isPlayerValidating,
+                        isSubmitting: isRetryingStage,
+                        onRetry: () => void handleRetryStage(),
+                      }
+                    : null
+                }
                 onLeaveFinishedRun={handleLeaveFinishedRun}
                 locale={locale}
               />
@@ -1342,6 +1476,7 @@ export default function Quest() {
                   onTargetRowChange={setSelectedTargetRow}
                   onTargetColumnChange={setSelectedTargetColumn}
                   onSubmitCommand={handleSubmitCommand}
+                  tutorialPhase={tutorialStep === 'quest-battle' ? battleTutorialPhase : null}
                   locale={locale}
                 />
               </GamePanel>,
@@ -1394,7 +1529,7 @@ export default function Quest() {
           primary={[homeMenuItem, ...homeMenu.primary]}
           groups={homeMenu.groups}
           openGroup={openMenuGroup}
-          lockedGroup={null}
+          lockedGroup={getTutorialOpenGroup(tutorialStep, false, false)}
           onToggleGroup={(key) => setOpenMenuGroup((current) => (current === key ? null : key))}
           onCloseGroup={() => setOpenMenuGroup(null)}
           currentKey="quest"
@@ -1423,10 +1558,22 @@ export default function Quest() {
         {runContent}
       </Box>
       {tutorialStep === 'quest-info' && (
-        <SpotlightTutorial messageKey="questInfo" showDismiss onDismiss={() => advanceTutorial('quest-to-home')} />
+        <SpotlightTutorial messageKey="questInfo" showDismiss onDismiss={() => advanceTutorial('quest-solo')} />
+      )}
+      {tutorialStep === 'quest-solo' && (
+        <SpotlightTutorial
+          targetId={isTutorialSoloPicked ? 'tutorial-quest-create-btn' : 'tutorial-quest-solo-btn'}
+          messageKey="questSolo"
+        />
+      )}
+      {tutorialStep === 'quest-start' && (
+        <SpotlightTutorial targetId="tutorial-quest-start-btn" messageKey="questStart" />
+      )}
+      {tutorialStep === 'quest-result' && (
+        <SpotlightTutorial messageKey="questResult" showDismiss onDismiss={() => advanceTutorial('quest-to-home')} />
       )}
       {tutorialStep === 'quest-to-home' && (
-        <SpotlightTutorial targetId="tutorial-home-btn-quest" messageKey="questToHome" />
+        <SpotlightTutorial targetId={toNextTutorialTargetId} messageKey="questToHome" />
       )}
     </Box>
   )

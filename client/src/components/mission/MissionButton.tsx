@@ -48,6 +48,8 @@ const headerButtonSx = {
   '&&': {
     position: 'relative',
     alignSelf: 'stretch',
+    // ヘッダーのメニューが折り返す幅でも縮めない（縮むと文字がとなりのボタンに重なる）
+    flexShrink: 0,
     minHeight: 56,
     px: 2.5,
     borderRadius: 0,

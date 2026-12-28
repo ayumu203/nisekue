@@ -9,15 +9,24 @@ type ChangeJobItemChoiceListProps = {
   choices: ChangeJobItemChoice[]
   selectedItemId: number | null | undefined
   onSelect: (itemId: number) => void
+  // PC で一覧を中央に寄せる（折り返した最後の段も含む）
+  centered?: boolean
 }
 
 // 報酬の転職アイテム（証）を選ぶ一覧。転職先のジョブの絵と、前提のジョブを出す
-export default function ChangeJobItemChoiceList({ choices, selectedItemId, onSelect }: ChangeJobItemChoiceListProps) {
+export default function ChangeJobItemChoiceList({
+  choices,
+  selectedItemId,
+  onSelect,
+  centered = false,
+}: ChangeJobItemChoiceListProps) {
   return (
     <Box
       sx={{
-        display: 'grid',
+        display: { xs: 'grid', sm: centered ? 'flex' : 'grid' },
         gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(auto-fill, minmax(132px, 1fr))' },
+        flexWrap: 'wrap',
+        justifyContent: centered ? 'center' : undefined,
         gap: 1,
       }}
     >
@@ -32,6 +41,7 @@ export default function ChangeJobItemChoiceList({ choices, selectedItemId, onSel
             aria-pressed={isSelected}
             disableRipple
             sx={{
+              width: centered ? { sm: 136 } : undefined,
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'stretch',
