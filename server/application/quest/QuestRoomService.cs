@@ -47,7 +47,7 @@ public class QuestRoomService(
         if (!QuestStageEntryPolicy.MeetsMinimumLevel(player, stage))
         {
             throw new InvalidOperationException(
-                $"推奨レベル{stage.RecommendedLevel}に対してレベルが低すぎるためルームを作成できません。最低レベルは{QuestStageEntryPolicy.GetMinimumAllowedLevel(stage)}です。");
+                $"このステージは Lv{QuestStageEntryPolicy.GetMinimumAllowedLevel(stage)} 以上から参加できます。");
         }
 
         if (await questRunRepository.ExistsActiveRunByPlayerAsync(ownerId))
@@ -96,7 +96,7 @@ public class QuestRoomService(
         if (!QuestStageEntryPolicy.MeetsMinimumLevel(player, stage))
         {
             throw new InvalidOperationException(
-                $"推奨レベル{stage.RecommendedLevel}に対してレベルが低すぎるためルームに参加できません。最低レベルは{QuestStageEntryPolicy.GetMinimumAllowedLevel(stage)}です。");
+                $"このステージは Lv{QuestStageEntryPolicy.GetMinimumAllowedLevel(stage)} 以上から参加できます。");
         }
 
         room.AddPlayer(playerId, player.Name, player.Level);

@@ -135,7 +135,7 @@ public class QuestRunService(
         if (!stage.EndlessConfig!.IsBossFloor(run.FloorState.CurrentFloorNo))
         {
             throw new InvalidOperationException(
-                $"エンドレスは{stage.EndlessConfig!.BossInterval}階ごとのチェックポイントでのみ終了できます。");
+                $"{stage.EndlessConfig!.BossInterval}階ごとのチェックポイントでのみ終了できます。");
         }
 
         return true;
@@ -1234,7 +1234,7 @@ public class QuestRunService(
             {
                 nameof(ActionKind.Guard) => [CreateLogEntry((actorDisplayName, LogTone.Default), ("は身を守っている", LogTone.Default))],
                 nameof(ActionKind.Wait) => [CreateLogEntry((actorDisplayName, LogTone.Default), ("は様子を見ている", LogTone.Default))],
-                _ => [CreateLogEntry((actorDisplayName, LogTone.Default), ("は行動した", LogTone.Default))]
+                _ => [CreateLogEntry((actorDisplayName, LogTone.Default), ("は様子を見ている", LogTone.Default))]
             };
         }
 
@@ -1271,8 +1271,9 @@ public class QuestRunService(
         Move? move,
         BattleActionFailureReason? failureReason)
     {
-        var actionLabelSegments = actionKind == nameof(ActionKind.UseMove) && move is not null
-            ? new[] { (move.Name, ResolveMoveTone(move)) }
+        var isMove = actionKind == nameof(ActionKind.UseMove) && move is not null;
+        var actionLabelSegments = isMove
+            ? new[] { (move!.Name, ResolveMoveTone(move)) }
             : actionKind switch
             {
                 nameof(ActionKind.NormalAttack) => new[] { ("攻撃", LogTone.Default) },
@@ -1284,14 +1285,46 @@ public class QuestRunService(
         return failureReason switch
         {
             BattleActionFailureReason.ActorUnavailable => CreateLogEntry((actorDisplayName, LogTone.Default), ("は行動前に倒れた", LogTone.Default)),
-            BattleActionFailureReason.NoTarget => CreateLogEntry([(actorDisplayName, LogTone.Default), ("は", LogTone.Default), .. actionLabelSegments, ("しようとしたが、対象がいなかった", LogTone.Default)]),
+            BattleActionFailureReason.NoTarget => isMove
+                ? CreateLogEntry([(actorDisplayName, LogTone.Default), ("は", LogTone.Default), .. actionLabelSegments, ("を使おうとしたが、対象がいなかった", LogTone.Default)])
+                : CreateLogEntry(
+                    (actorDisplayName, LogTone.Default),
+                    (actionKind switch
+                    {
+                        nameof(ActionKind.NormalAttack) => "は攻撃しようとしたが、対象がいなかった",
+                        nameof(ActionKind.Prayer) => "は祈ろうとしたが、対象がいなかった",
+                        nameof(ActionKind.Guard) => "は身を守ろうとしたが、対象がいなかった",
+                        _ => "は行動しようとしたが、対象がいなかった"
+                    }, LogTone.Default)),
             BattleActionFailureReason.Paralyzed => CreateLogEntry((actorDisplayName, LogTone.Default), ("は麻痺して動けなかった", LogTone.Default)),
             BattleActionFailureReason.Sleeping => CreateLogEntry((actorDisplayName, LogTone.Default), ("は眠っていて動けなかった", LogTone.Default)),
             BattleActionFailureReason.CannotAct => CreateLogEntry((actorDisplayName, LogTone.Default), ("は行動できなかった", LogTone.Default)),
-            BattleActionFailureReason.InsufficientMp => CreateLogEntry([(actorDisplayName, LogTone.Default), ("はMPが足りず", LogTone.Default), .. actionLabelSegments, ("できなかった", LogTone.Default)]),
-            BattleActionFailureReason.MoveUnavailable => CreateLogEntry([(actorDisplayName, LogTone.Default), ("は", LogTone.Default), .. actionLabelSegments, ("できなかった", LogTone.Default)]),
-            _ => CreateLogEntry((actorDisplayName, LogTone.Default), ("は行動したが失敗した", LogTone.Default))
+            BattleActionFailureReason.InsufficientMp => isMove
+                ? CreateLogEntry([(actorDisplayName, LogTone.Default), ("はMPが足りず", LogTone.Default), .. actionLabelSegments, ("を使えなかった", LogTone.Default)])
+                : CreateLogEntry([(actorDisplayName, LogTone.Default), ("はMPが足りず", LogTone.Default), .. actionLabelSegments, ("できなかった", LogTone.Default)]),
+            BattleActionFailureReason.MoveUnavailable => isMove
+                ? CreateLogEntry([(actorDisplayName, LogTone.Default), ("は", LogTone.Default), .. actionLabelSegments, ("を使えなかった", LogTone.Default)])
+                : CreateLogEntry([(actorDisplayName, LogTone.Default), ("は", LogTone.Default), .. actionLabelSegments, ("できなかった", LogTone.Default)]),
+            _ => CreateLogEntry((actorDisplayName, LogTone.Default), ("の行動は失敗した", LogTone.Default))
         };
+    }
+
+    private static string FormatAppliedEffectsPhrase(IReadOnlyList<string> appliedEffects)
+    {
+        return string.Join("、", appliedEffects.Select(effect => effect switch
+        {
+            nameof(AilmentType.Paralysis) => "麻痺状態にした",
+            nameof(AilmentType.Poison) => "毒状態にした",
+            nameof(AilmentType.Sleep) => "眠らせた",
+            nameof(AilmentType.Burn) => "やけど状態にした",
+            nameof(AilmentType.Taunt) => "挑発状態にした",
+            nameof(AilmentType.PoisonTrap) => "毒の罠を仕掛けた",
+            nameof(AilmentType.DamageTrap) => "ダメージの罠を仕掛けた",
+            nameof(AilmentType.InstantDeath) => "即死させた",
+            nameof(AilmentType.Regeneration) => "再生状態にした",
+            nameof(AilmentType.CoverAll) => "かばう状態にした",
+            _ => $"{effect}状態にした"
+        }));
     }
 
     private static QuestBattleLogEntry BuildTargetLog(
@@ -1314,7 +1347,7 @@ public class QuestRunService(
             var damage = Math.Abs(target.HpChange);
             if (target.AppliedEffects.Count > 0)
             {
-                var effectNames = string.Join("、", target.AppliedEffects);
+                var effectPhrase = FormatAppliedEffectsPhrase(target.AppliedEffects);
                 return move is not null
                     ? CreateLogEntry(
                         (actorDisplayName, LogTone.Default),
@@ -1325,8 +1358,7 @@ public class QuestRunService(
                         ("を使って", LogTone.Default),
                         (damage.ToString(), LogTone.Damage),
                         ("ダメージを与え、", LogTone.Default),
-                        (effectNames, LogTone.Default),
-                        ("を付与した", LogTone.Default))
+                        (effectPhrase, LogTone.Default))
                     : CreateLogEntry(
                         (actorDisplayName, LogTone.Default),
                         ("は", LogTone.Default),
@@ -1334,8 +1366,7 @@ public class QuestRunService(
                         ("に", LogTone.Default),
                         (damage.ToString(), LogTone.Damage),
                         ("ダメージを与え、", LogTone.Default),
-                        (effectNames, LogTone.Default),
-                        ("を付与した", LogTone.Default));
+                        (effectPhrase, LogTone.Default));
             }
 
             return move is not null
@@ -1401,7 +1432,7 @@ public class QuestRunService(
 
         if (target.AppliedEffects.Count > 0)
         {
-            var effectNames = string.Join("、", target.AppliedEffects);
+            var effectPhrase = FormatAppliedEffectsPhrase(target.AppliedEffects);
             return move is not null
                 ? CreateLogEntry(
                     (actorDisplayName, LogTone.Default),
@@ -1410,15 +1441,13 @@ public class QuestRunService(
                     ("に", LogTone.Default),
                     (move.Name, ResolveMoveTone(move)),
                     ("を使って", LogTone.Default),
-                    (effectNames, LogTone.Default),
-                    ("を付与した", LogTone.Default))
+                    (effectPhrase, LogTone.Default))
                 : CreateLogEntry(
                     (actorDisplayName, LogTone.Default),
                     ("は", LogTone.Default),
                     (target.TargetDisplayName, LogTone.Default),
-                    ("に", LogTone.Default),
-                    (effectNames, LogTone.Default),
-                    ("を付与した", LogTone.Default));
+                    ("を", LogTone.Default),
+                    (effectPhrase, LogTone.Default));
         }
 
         return move is not null
@@ -1433,7 +1462,7 @@ public class QuestRunService(
                 (actorDisplayName, LogTone.Default),
                 ("は", LogTone.Default),
                 (target.TargetDisplayName, LogTone.Default),
-                ("に行動した", LogTone.Default));
+                ("に何かした", LogTone.Default));
     }
 
     private static IReadOnlyList<QuestResolvedAction> BuildAilmentTickActions(

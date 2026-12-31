@@ -376,7 +376,7 @@ public class QuestRunServiceTests
         repository.StoredRun.LastTurnResults!.Actions.Should().Contain(x =>
             x.ActorParticipantId == rangerParticipantId.Value &&
             x.MoveId == trapMoveId.Id &&
-            x.Logs.Contains("RangerはSlimeにTrapを使って1ダメージを与え、DamageTrapを付与した"));
+            x.Logs.Contains("RangerはSlimeにTrapを使って1ダメージを与え、ダメージの罠を仕掛けた"));
     }
 
     [Fact]
