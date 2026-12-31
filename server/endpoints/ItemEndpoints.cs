@@ -111,13 +111,13 @@ internal static class ItemEndpoints
             var stack = await playerItemStackRepository.GetAsync(new PlayerItemStackId(itemStackId));
             if (stack is null || stack.PlayerId != playerId.Value)
             {
-                return Results.NotFound(new { message = "アイテムスタックが見つかりません。" });
+                return Results.NotFound(new { message = "アイテムが見つかりません。" });
             }
 
             var item = await itemRepository.GetAsync(stack.ItemId);
             if (item is null)
             {
-                return Results.BadRequest(new { message = "アイテムマスタが見つかりません。" });
+                return Results.BadRequest(new { message = "アイテムが見つかりません。" });
             }
 
             if (await IsTreasureMapItemAsync(item.Id, treasureMapRepository))
@@ -266,7 +266,7 @@ internal static class ItemEndpoints
             var source = PlayerEquipmentEntityMapper.MapToDomain(sourceEntity);
             if (!equipmentById.TryGetValue(target.EquipmentId, out var master))
             {
-                return Results.BadRequest(new { message = "装備マスタが見つかりません。" });
+                return Results.BadRequest(new { message = "装備が見つかりません。" });
             }
 
             var goldCost = master.SynthesisGoldCost * (target.PlusValue + 1);
@@ -353,7 +353,7 @@ internal static class ItemEndpoints
             var stack = await playerItemStackRepository.GetAsync(new PlayerItemStackId(itemStackId));
             if (stack is null || stack.PlayerId != playerId.Value)
             {
-                return Results.NotFound(new { message = "アイテムスタックが見つかりません。" });
+                return Results.NotFound(new { message = "アイテムが見つかりません。" });
             }
 
             if (request.Quantity <= 0)
@@ -433,7 +433,7 @@ internal static class ItemEndpoints
                 var master = await equipmentRepository.GetAsync(new EquipmentId(equipmentEntity.EquipmentId));
                 if (master is null)
                 {
-                    return Results.BadRequest(new { message = "装備マスタが見つかりません。" });
+                    return Results.BadRequest(new { message = "装備が見つかりません。" });
                 }
 
                 var listedAt = DateTimeOffset.UtcNow;
@@ -464,7 +464,7 @@ internal static class ItemEndpoints
             var stack = await playerItemStackRepository.GetAsync(new PlayerItemStackId(request.ItemStackId.Value));
             if (stack is null || stack.PlayerId != playerId.Value)
             {
-                return Results.NotFound(new { message = "出品対象のアイテムスタックが見つかりません。" });
+                return Results.NotFound(new { message = "出品対象のアイテムが見つかりません。" });
             }
 
             if (request.Quantity > stack.Quantity)
@@ -475,7 +475,7 @@ internal static class ItemEndpoints
             var item = await itemRepository.GetAsync(stack.ItemId);
             if (item is null)
             {
-                return Results.BadRequest(new { message = "アイテムマスタが見つかりません。" });
+                return Results.BadRequest(new { message = "アイテムが見つかりません。" });
             }
 
             stack.ConsumeQuantity(request.Quantity, DateTimeOffset.UtcNow);
@@ -601,7 +601,7 @@ internal static class ItemEndpoints
                 cache.Remove(server.shared.constants.player.PlayerCacheConstants.AllPlayersKey);
                 await chatService.TryPostSystemMessageAsync(
                     new PlayerId(result.SellerId),
-                    $"{result.ItemName} x{result.PurchasedQuantity} が {result.TotalPrice} Gold で売れました。",
+                    $"{result.ItemName} ×{result.PurchasedQuantity} が {result.TotalPrice} G で売れました。",
                     "マーケット購入");
 
                 return Results.Ok(new { message = "購入しました。", gold = result.BuyerGold });

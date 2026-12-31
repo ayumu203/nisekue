@@ -55,12 +55,12 @@
   "decrease": "1つ減らす",
   "increase": "1つ増やす",
   "actionPurchase": "購入",
-  "effectTypeStatBoost": "基礎ステータス上昇",
+  "effectTypeStatBoost": "ステータス上昇",
   "effectTypeChangeJob": "転職",
   "effectTypeExpMultiplier": "経験値倍率",
   "effectTypeUnlockMap": "マップ解放",
   "actionFailed": "操作に失敗しました",
   "useConfirmTitle": "アイテムを使用しますか？",
-  "useConfirmMessage": "「{{name}}」を使用します。この操作は取り消せません。",
+  "useConfirmMessage": "「{{name}}」を使いますか？",
   "useConfirmAction": "使用"
 }

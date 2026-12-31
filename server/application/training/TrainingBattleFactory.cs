@@ -196,8 +196,8 @@ public class TrainingBattleFactory
         var moveIdentity = new MoveId(moveId);
         return new Move(
             moveIdentity,
-            "特訓通常攻撃",
-            "特訓用の通常攻撃",
+            "通常攻撃",
+            "通常攻撃",
             TargetType.Enemy,
             AttackRange.Single,
             mpCost: 0,

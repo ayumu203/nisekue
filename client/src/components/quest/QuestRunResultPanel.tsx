@@ -26,9 +26,7 @@ type QuestRunResultPanelProps = {
   onLeaveFinishedRun: () => void
   locale: {
     clearTitle: string
-    clearSubtitle: string
     failedTitle: string
-    failedSubtitle: string
     leaveFinishedRun: string
     retryStage: string
     retryStageCooldown: string
@@ -180,9 +178,6 @@ export default function QuestRunResultPanel({
             }}
           >
             {isSucceeded ? locale.clearTitle : locale.failedTitle}
-          </Typography>
-          <Typography sx={{ mt: 1, fontSize: { xs: font.sm, md: font.lg }, color: palette.white }}>
-            {isSucceeded ? locale.clearSubtitle : locale.failedSubtitle}
           </Typography>
 
           {isEndless ? (

@@ -122,7 +122,7 @@ public class QuestRoomServiceTests
         var act = () => service.CreateRoomAsync(owner.Id, stage.Id, QuestRoomMode.Solo);
 
         await act.Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage("推奨レベル20に対してレベルが低すぎるためルームを作成できません。最低レベルは14です。");
+            .WithMessage("このステージは Lv14 以上から参加できます。");
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public class QuestRoomServiceTests
         var act = () => service.JoinRoomAsync(room.Id, guest.Id);
 
         await act.Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage("推奨レベル20に対してレベルが低すぎるためルームに参加できません。最低レベルは14です。");
+            .WithMessage("このステージは Lv14 以上から参加できます。");
     }
 
     [Fact]

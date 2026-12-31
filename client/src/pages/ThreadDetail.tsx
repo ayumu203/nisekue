@@ -181,9 +181,6 @@ export default function ThreadDetail() {
           <>
             <Paper variant="outlined" sx={{ ...boardSx, borderRadius: 3, p: { xs: 2, sm: 3 } }}>
               <Stack spacing={2}>
-                <Typography variant="overline" sx={{ letterSpacing: '0.22em', color: withAlpha(palette.cream, 0.75) }}>
-                  THREAD DETAIL
-                </Typography>
                 <Typography
                   variant="h3"
                   fontWeight={900}

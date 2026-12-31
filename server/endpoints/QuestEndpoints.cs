@@ -682,7 +682,7 @@ internal static class QuestEndpoints
             var snapshot = run.PartySnapshots.FirstOrDefault(x => x.ParticipantId == participantId);
             if (snapshot is null)
             {
-                return Results.NotFound(new { message = "進行中クエストの参加者スナップショットが見つかりません。" });
+                return Results.NotFound(new { message = "クエストの参加者情報が見つかりません。" });
             }
 
             try

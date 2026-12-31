@@ -1,21 +1,20 @@
 {
   "title": "ペット",
   "backToHome": "ホームへ戻る",
-  "description": "クエストで捕獲したモンスターを育成し、クエスト中に呼び出して戦わせることができます。",
   "capacityLabel": "所持数",
-  "goldLabel": "所持ゴールド",
-  "emptyMessage": "ペットがいません。クエストで敵を捕獲してみましょう。",
+  "goldLabel": "所持Gold",
+  "emptyMessage": "ペットがいません",
   "levelLabel": "Lv",
   "statusTitle": "ステータス",
   "bonusLabel": "育成",
   "statusNames": {
     "maxHp": "HP",
     "maxMp": "MP",
-    "strength": "ちから",
-    "defense": "みのまもり",
-    "intelligence": "かしこさ",
-    "luck": "うん",
-    "speed": "すばやさ"
+    "strength": "筋力",
+    "defense": "防御",
+    "intelligence": "知力",
+    "luck": "運",
+    "speed": "素早さ"
   },
   "train": "育成",
   "training": "育成中…",

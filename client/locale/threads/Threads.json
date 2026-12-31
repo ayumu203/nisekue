@@ -16,7 +16,7 @@
   "createFailed": "スレッド作成に失敗しました",
   "anonymousPostingRestricted": "オタメシプレイ中はスレッドを投稿できません。プレイヤー設定からアカウント連携してください。",
   "form": {
-    "heading": "新しい話題を立てる",
+    "heading": "スレッド作成",
     "title": "タイトル",
     "body": "本文",
     "helper": "タイトル {title}/50 文字・本文 {body}/500 文字",

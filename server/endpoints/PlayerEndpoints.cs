@@ -261,7 +261,7 @@ internal static class PlayerEndpoints
                 var target = playerEquipments.FirstOrDefault(x => x.Id == new PlayerEquipmentId(request.PlayerEquipmentId.Value));
                 if (target is null)
                 {
-                    return Results.NotFound(new { message = "指定された装備個体が見つかりません。" });
+                    return Results.NotFound(new { message = "装備が見つかりません。" });
                 }
 
                 if (target.Type != request.EquipmentType)
@@ -271,7 +271,7 @@ internal static class PlayerEndpoints
 
                 if (!equipmentById.TryGetValue(target.EquipmentId, out var equipment))
                 {
-                    return Results.BadRequest(new { message = "装備マスタが見つかりません。" });
+                    return Results.BadRequest(new { message = "装備が見つかりません。" });
                 }
 
                 try
@@ -319,7 +319,7 @@ internal static class PlayerEndpoints
             var normalizedUserName = request.UserName.Trim();
             if (normalizedUserName.Length > PlayerConstants.NameMaxLength)
             {
-                return Results.BadRequest(new { message = $"プレイヤー名は1文字から{PlayerConstants.NameMaxLength}文字以内です." });
+                return Results.BadRequest(new { message = $"プレイヤー名は1文字から{PlayerConstants.NameMaxLength}文字以内です。" });
             }
 
             try
@@ -600,13 +600,13 @@ internal static class PlayerEndpoints
                     .SingleOrDefaultAsync();
                 if (senderStackEntity is null || senderStackEntity.PlayerId != sender.Id)
                 {
-                    return Results.NotFound(new { message = "送信対象のアイテムスタックが見つかりません。" });
+                    return Results.NotFound(new { message = "送信対象のアイテムが見つかりません。" });
                 }
 
                 var item = await itemRepository.GetAsync(new ItemId(senderStackEntity.ItemId));
                 if (item is null)
                 {
-                    return Results.BadRequest(new { message = "アイテムマスタが見つかりません。" });
+                    return Results.BadRequest(new { message = "アイテムが見つかりません。" });
                 }
 
                 var senderStack = MapToDomain(senderStackEntity);
@@ -643,7 +643,7 @@ internal static class PlayerEndpoints
                     var recipientStack = MapToDomain(recipientStackEntity);
                     if (recipientStack.Quantity + quantity > item.MaxStack)
                     {
-                        return Results.UnprocessableEntity(new { message = "受信者のスタック上限を超えるため送信できません。" });
+                        return Results.UnprocessableEntity(new { message = "相手の所持上限を超えるため送れません。" });
                     }
 
                     recipientStack.AddQuantity(quantity, item.MaxStack, now);
@@ -667,7 +667,7 @@ internal static class PlayerEndpoints
             await tx.CommitAsync();
             await chatService.TryPostSystemMessageAsync(
                 new PlayerId(recipient.Id),
-                $"{sender.Name} から {giftItemName} x{giftQuantity} を受け取りました。",
+                $"{sender.Name} から {giftItemName} ×{giftQuantity} を受け取りました。",
                 "プレゼント送信");
 
             return Results.Ok(new

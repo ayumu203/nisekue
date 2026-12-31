@@ -8,7 +8,7 @@ namespace server.endpoints;
 
 internal static class EndpointHelpers
 {
-    internal const string AnonymousPostingForbiddenMessage = "匿名ログイン中は投稿できません。アカウント連携後に利用してください。";
+    internal const string AnonymousPostingForbiddenMessage = "オタメシプレイ中は投稿できません。プレイヤー設定からアカウント連携してください。";
 
     internal static PlayerId? TryGetPlayerId(ClaimsPrincipal user)
     {

@@ -8,7 +8,7 @@
   "noVisibleMessages": "表示するメッセージはありません。",
   "deleteMessage": "発言を削除",
   "deleteConfirmTitle": "このメッセージを削除しますか？",
-  "deleteConfirmBody": "一度削除した内容を戻すことは出来ません。",
+  "deleteConfirmBody": "削除した発言は元に戻せません。",
   "deleteCancel": "キャンセル",
   "deleteConfirm": "削除",
   "deleteFailed": "メッセージの削除に失敗しました"

@@ -224,9 +224,6 @@ function VisitPlayer() {
               {activePanel === 'gift' ? (
                 <Paper variant="outlined" sx={{ borderRadius: 2.5, p: 2 }}>
                   <Stack spacing={1.5}>
-                    <Typography variant="body2" color="text.secondary">
-                      {locale.giftDescription}
-                    </Typography>
                     {visitedPlayer?.userId === currentPlayer?.userId ? (
                       <Alert severity="info">{locale.giftSelfDisabled}</Alert>
                     ) : isGiftInventoryLoading ? (
