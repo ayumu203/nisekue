@@ -201,12 +201,6 @@ export default function Pets() {
                     }}
                   >
                     <Box sx={{ minWidth: 0, textAlign: { xs: 'center', sm: 'left' } }}>
-                      <Typography
-                        variant="overline"
-                        sx={{ letterSpacing: '0.16em', color: withAlpha(palette.white, 0.75) }}
-                      >
-                        PET CONTROL
-                      </Typography>
                       <Typography variant="h4" fontWeight={900} color={palette.white}>
                         {locale.title}
                       </Typography>
@@ -238,12 +232,6 @@ export default function Pets() {
                           />
                         ) : null}
                       </Stack>
-                      <Typography
-                        variant="body2"
-                        sx={{ color: withAlpha(palette.white, 0.75), textAlign: { xs: 'left', sm: 'right' } }}
-                      >
-                        {locale.description}
-                      </Typography>
                     </Stack>
                   </Box>
                 </Stack>

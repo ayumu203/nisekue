@@ -24,7 +24,7 @@ import { resolveCharacterAssetPath } from '@/lib/assets'
 import { resolveRankColor } from '@/lib/playerRank'
 import { gamePageAccent, gamePageBackground, innerSurfaceSx } from '@/constants/styles'
 import locale from '../../locale/ranking/Ranking.json'
-import { font, palette, withAlpha } from '@/theme/tokens'
+import { font, palette } from '@/theme/tokens'
 import { EmptyText } from '@/components/common/EmptyText'
 
 function getRankingTypeLabel(type: string): string {
@@ -152,12 +152,6 @@ export default function Ranking() {
                 <Stack spacing={2}>
                   <Paper variant="outlined" sx={{ ...innerSurfaceSx, borderRadius: 3, p: { xs: 2, sm: 2.5 } }}>
                     <Stack spacing={1.5}>
-                      <Typography
-                        variant="overline"
-                        sx={{ letterSpacing: '0.25em', color: withAlpha(palette.brown900, 0.75) }}
-                      >
-                        {locale.overline}
-                      </Typography>
                       <Typography variant="h4" fontWeight={900} sx={{ color: palette.gold300 }}>
                         {locale.title}
                       </Typography>

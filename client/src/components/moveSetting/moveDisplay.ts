@@ -53,9 +53,9 @@ function resolveBuffStatLabel(stat: BuffStat): string {
     case 'MaxMp':
       return '最大MP'
     case 'Strength':
-      return '攻撃力'
+      return '筋力'
     case 'Defense':
-      return '防御力'
+      return '防御'
     case 'Intelligence':
       return '知力'
     case 'Luck':
@@ -71,7 +71,7 @@ function resolveBuffStatLabel(stat: BuffStat): string {
     case 'DamageReduction':
       return 'ダメージ軽減'
     case 'StrengthIntelligence':
-      return '攻撃力・知力'
+      return '筋力・知力'
   }
 }
 

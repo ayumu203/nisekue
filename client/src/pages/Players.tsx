@@ -110,9 +110,6 @@ function Players() {
         >
           <Stack spacing={2}>
             <Stack spacing={0.5} alignItems="flex-start">
-              <Typography variant="overline" sx={{ color: withAlpha(palette.teal700, 0.75), letterSpacing: '0.18em' }}>
-                PLAYERS ROOM
-              </Typography>
               <Typography variant="h4" fontWeight={900} sx={{ color: palette.teal700 }}>
                 {locale.title}
               </Typography>

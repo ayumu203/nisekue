@@ -25,7 +25,10 @@ type QuestMultiRoomListProps = {
     joinDisabledReasons: Record<string, string>
     cooldownRemaining: string
     ownerBadge: string
-    noImage?: string
+    modeSolo: string
+    modeMulti: string
+    participantCountUnit: string
+    noImage: string
   }
   onJoinRoom: (roomId: string) => Promise<void>
 }
@@ -44,9 +47,9 @@ function QuestMultiRoomCard({ room, stages, isJoining, locale, onJoinRoom }: Que
   const battlefieldImageSrc = resolvePublicAssetPath(stage?.battlefieldImagePath ?? 'image/quest/dummy-battlefield.svg')
   const participantSummary =
     room.maxPartyMemberCount != null
-      ? `${room.participantCount} / ${room.maxPartyMemberCount}人`
-      : `${room.participantCount}人`
-  const roomModeLabel = room.mode === 'Solo' ? 'ソロ' : 'マルチ'
+      ? `${room.participantCount} / ${room.maxPartyMemberCount}${locale.participantCountUnit}`
+      : `${room.participantCount}${locale.participantCountUnit}`
+  const roomModeLabel = room.mode === 'Solo' ? locale.modeSolo : locale.modeMulti
   const displayedMinimumLevel = room.minRequiredLevel ?? stage?.minimumEntryLevel ?? null
   const cooldownRemainingText =
     room.joinDisabledReason === 'CooldownActive' && room.cooldownRemainingSeconds != null
@@ -100,7 +103,7 @@ function QuestMultiRoomCard({ room, stages, isJoining, locale, onJoinRoom }: Que
               />
             ) : (
               <Typography variant="caption" color="text.secondary">
-                {locale.noImage ?? 'No Image'}
+                {locale.noImage}
               </Typography>
             )}
           </Box>

@@ -209,13 +209,6 @@ export default function Rebirth() {
                 </IconButton>
               )}
               <Stack spacing={0.5} sx={{ mb: 2 }}>
-                <Typography
-                  variant="overline"
-                  textAlign="center"
-                  sx={{ letterSpacing: '0.16em', color: withAlpha(palette.gold700, 0.75), lineHeight: 1.6 }}
-                >
-                  REBIRTH
-                </Typography>
                 <Typography variant="h4" textAlign="center" sx={{ color: palette.gold700 }}>
                   {locale.title}
                 </Typography>

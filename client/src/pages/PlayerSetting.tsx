@@ -344,12 +344,6 @@ export default function PlayerSetting() {
                 <Box component="form" onSubmit={handleSubmit}>
                   <Stack spacing={2}>
                     <Stack spacing={0.25}>
-                      <Typography
-                        variant="overline"
-                        sx={{ letterSpacing: '0.18em', color: withAlpha(palette.cream, 0.75) }}
-                      >
-                        {locale.titleRuby}
-                      </Typography>
                       <Typography variant="h4" fontWeight={900} color={palette.cream}>
                         {locale.title}
                       </Typography>
